@@ -49,6 +49,8 @@ button{font-family:inherit;cursor:pointer}
 .pic{position:absolute;top:calc(var(--u)*11);bottom:calc(var(--u)*17);right:calc(var(--u)*11);left:calc(var(--u)*11);display:flex;align-items:center;justify-content:center;container-type:size;border:0;padding:0;background:none;cursor:zoom-in}
 .fit{--r:1;width:min(100cqw,calc(100cqh * var(--r)));height:min(100cqh,calc(100cqw / var(--r)))}
 .fit img{width:100%;height:100%;object-fit:contain;display:block}
+/* רקע לבן של לוגו "נבלע" בצבע העמוד, כך שהלוגו נראה כאילו הוא שקוף */
+.cover .logo .fit img,.pic .fit img{mix-blend-mode:multiply}
 .cap{position:absolute;bottom:calc(var(--u)*9.5);right:calc(var(--u)*11);left:calc(var(--u)*11);text-align:center;font-size:max(12px,calc(var(--u)*2.7));font-weight:300;letter-spacing:.04em;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pnum{position:absolute;bottom:calc(var(--u)*5);right:0;left:0;text-align:center;font-size:max(10px,calc(var(--u)*2));letter-spacing:.2em;color:var(--orn)}
 .page:has(.golink) .cap{bottom:calc(var(--u)*12.5)}
