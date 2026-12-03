@@ -57,6 +57,8 @@ button{font-family:inherit;cursor:pointer}
 .golink{position:absolute;bottom:calc(var(--u)*8.2);left:50%;transform:translateX(-50%);font-size:max(11px,calc(var(--u)*2.3));color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line);white-space:nowrap}
 .edit{position:absolute;top:calc(var(--u)*3.5);left:calc(var(--u)*3.5);width:calc(var(--u)*7);height:calc(var(--u)*7);min-width:28px;min-height:28px;border-radius:50%;border:1px solid var(--line);background:#fffc;color:var(--soft);font-size:max(13px,calc(var(--u)*3));z-index:4;opacity:.75}
 .edit:hover{opacity:1}
+.more{position:absolute;bottom:calc(var(--u)*3.5);left:calc(var(--u)*3.5);border:1px solid var(--line);background:#fffc;color:var(--ink);border-radius:999px;padding:calc(var(--u)*1) calc(var(--u)*3);font:inherit;font-size:max(12px,calc(var(--u)*2.4));z-index:4}
+.more:hover{border-color:var(--soft)}
 /* עמוד של קישור בלבד */
 .linkcard{position:absolute;top:calc(var(--u)*11);bottom:calc(var(--u)*17);right:calc(var(--u)*11);left:calc(var(--u)*11);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*3);text-align:center;text-decoration:none;color:var(--ink)}
 .linkcard .ic{width:calc(var(--u)*18);height:calc(var(--u)*18);border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--soft)}
@@ -148,6 +150,12 @@ button{font-family:inherit;cursor:pointer}
   .status{order:3;flex-basis:100%;text-align:left;font-size:12px}
 }
 .add-top{white-space:nowrap}
+.dl-top{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:8px 14px;font-size:14px;white-space:nowrap}
+.dl-top:hover{border-color:var(--soft)}
+.dlopt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:right;width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:14px 16px;font:inherit;color:var(--ink);cursor:pointer}
+.dlopt:hover{border-color:var(--soft)}
+.dlopt b{font-size:16px;font-weight:500}
+.dlopt span{font-size:13px;color:var(--soft)}
 @media (prefers-reduced-motion:reduce){.flipper{display:none}}
 /* הדפסה ושמירה כ-PDF: כל עמוד בדף משלו, בלי כפתורים */
 #printArea{display:none}
@@ -157,7 +165,7 @@ button{font-family:inherit;cursor:pointer}
   body>*:not(#printArea){display:none!important}
   #printArea{display:block}
   #printArea .page{width:200mm;height:250mm;--u:2mm;box-shadow:none;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  #printArea .edit,#printArea .golink{display:none}
+  #printArea .edit,#printArea .golink,#printArea .more{display:none}
 }
 </style>
 </head>
@@ -168,7 +176,7 @@ button{font-family:inherit;cursor:pointer}
     <div class="tools">
       <span class="status" id="status" aria-live="polite"></span>
       <span class="counter" id="counter"></span>
-      <button class="icon-btn" id="printBook" title="הורדה והדפסה של הספר" aria-label="הורדה והדפסה של הספר">⤓</button>
+      <button class="dl-top" id="dlTop" title="הורדה ושמירה במחשב">⤓ הורדה</button>
       <button class="icon-btn" id="copyMine" title="העתקת הקישור לספר שלי" aria-label="העתקת הקישור לספר שלי">🔗</button>
       <button class="icon-btn" id="refresh" title="רענון" aria-label="רענון">⟳</button>
       <button class="add-top" id="addTop">+ הוספת עמוד</button>
@@ -198,11 +206,20 @@ button{font-family:inherit;cursor:pointer}
   </form>
 </div>
 
+<div class="modal" id="dlModal" hidden>
+  <div class="sheet">
+    <h3>הורדה ושמירה במחשב</h3>
+    <button class="dlopt" type="button" id="dlImgs"><b>⤓ הורדת כל התמונות</b><span>כל תמונה נשמרת כקובץ בתיקיית ההורדות</span></button>
+    <button class="dlopt" type="button" id="printBook"><b>⎙ כל הספר כקובץ PDF או הדפסה</b><span>בחלון שנפתח בוחרים "שמירה כ-PDF" או מדפסת</span></button>
+    <div class="row"><button class="btn ghost" type="button" id="dlClose">סגירה</button></div>
+  </div>
+</div>
+
 <div class="modal lb" id="lb" hidden>
   <div class="sheet">
     <img id="lbImg" alt="">
     <div id="lbCap" style="color:var(--soft)"></div>
-    <div class="row"><button class="btn" id="lbEdit">עריכה</button><a class="btn ghost" id="lbLink" target="_blank" rel="noopener" style="text-decoration:none">פתיחת הקישור ↗</a><button class="btn ghost" id="lbClose">סגירה</button></div>
+    <div class="row"><button class="btn" id="lbEdit">עריכה</button><a class="btn ghost" id="lbDl" style="text-decoration:none">⤓ הורדה</a><a class="btn ghost" id="lbLink" target="_blank" rel="noopener" style="text-decoration:none">פתיחת הקישור ↗</a><button class="btn ghost" id="lbClose">סגירה</button></div>
   </div>
 </div>
 
@@ -233,7 +250,7 @@ const inner = () => items.filter(x => x.page !== COVER).sort(byDate);
 const STAGES = [
   ['ההזמנה שלי', 'כאן תיכנס ההזמנה שבחרת', 1],
   ['הקישוטים שלי', 'כאן ייכנסו הקישוטים שלך', 3],
-  ['המדבקות שלי', 'כאן ייכנסו המדבקות (אפשר כמה תמונות)', 7, 3],
+  ['המדבקות שלי', 'כאן ייכנסו המדבקות', 7, 3],
   ['המוקאפים שלי', 'כאן ייכנסו המוקאפים (אפשר כמה תמונות)', 4],
   ['האלבום שלי', 'כאן ייכנס הקישור לאלבום', 5],
   ['זו אני', 'כאן ייכנס דף ״זו אני״', 6]
@@ -242,6 +259,7 @@ const STAGES = [
 const stageOf = x => { const m = /^s([1-9])/.exec(x.id || ''); return m ? STAGES.findIndex(s => s[2] === +m[1]) : -1; };
 // המספר שמוצג: המדבקות שייכות לשלב 3 במצגת אבל נשמרות בקוד 7
 const lbl = s => s[3] || s[2];
+const MOCK = STAGES.findIndex(s => s[2] === 4);
 const ALBUM = STAGES.findIndex(s => s[2] === 5);
 // ציור של אלבום פתוח עם סימן קישור
 const ALBUM_SVG = '<svg viewBox="0 0 120 84" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M60 14C48 8 28 7 10 10v62c18-3 38-2 50 4 12-6 32-7 50-4V10C92 7 72 8 60 14Z"/><path d="M60 14v62"/><rect x="19" y="20" width="31" height="22" rx="1.5"/><path d="m21 39 9-9 7 6 5-4 7 6"/><circle cx="42" cy="26" r="2.2"/><path d="M19 50h31M19 56h22"/><rect x="70" y="20" width="31" height="22" rx="1.5" opacity=".55"/><path d="M80 57.5a4 4 0 0 0 5.7 0l3.8-3.8a4 4 0 0 0-5.7-5.7l-1.1 1.1"/><path d="M85.6 51.9a4 4 0 0 0-5.7 0l-3.8 3.8a4 4 0 0 0 5.7 5.7l1.1-1.1"/></svg>';
@@ -255,7 +273,7 @@ function seq() {
   const all = inner();
   STAGES.forEach((st, k) => {
     const its = all.filter(x => stageOf(x) === k);
-    if (its.length) its.forEach((x, j) => s.push({ item: x, stage: k, first: j === 0 }));
+    if (its.length) its.forEach((x, j) => s.push({ item: x, stage: k, first: j === 0, last: j === its.length - 1 }));
     else s.push({ stage: k });
   });
   all.filter(x => stageOf(x) < 0).forEach(x => s.push({ item: x, stage: -1 }));
@@ -380,7 +398,14 @@ function renderPage(i, side) {
     pg.append(a, el('div', 'pnum', num));
     return pg;
   }
-  const st = p.stage; p = p.item;
+  const st = p.stage;
+  // בעמוד האחרון של כל שלב: כפתור להוספת עוד עמודים לאותו שלב
+  if (st === MOCK && p.last && !p.item.pending) {
+    const m = el('button', 'more', '+ עוד מוקאפים'); m.type = 'button';
+    m.addEventListener('click', e => { e.stopPropagation(); openUpload(INNER, null, st); });
+    pg.append(m);
+  }
+  p = p.item;
   if (p.pending) pg.classList.add('pending');
   if (p.image) {
     const pic = el('button', 'pic'); pic.type = 'button';
@@ -483,7 +508,38 @@ $('book').addEventListener('touchend', e => { if (tx == null) return; const dx =
 $('refresh').addEventListener('click', () => load());
 // מעתיקה את הקישור האישי לספר, כדי להדביק אותו במצגת או לשמור אותו
 // הורדה והדפסה: בונה את כל העמודים עם תוכן, אחד אחרי השני, ופותחת חלון הדפסה (שם אפשר לשמור כ-PDF)
+// ===== הורדה =====
+// התמונות שמורות בדרייב. קישור הורדה ישיר לקובץ
+function dlUrl(x) {
+  const m = /[?&]id=([\w-]+)/.exec(x.image || '');
+  return m ? 'https://drive.google.com/uc?export=download&id=' + m[1] : x.image;
+}
+function fileName(x, n) {
+  const base = ((NAME || 'ספר') + ' - ' + (x.page === COVER ? 'לוגו' : (x.title || (stageOf(x) >= 0 ? STAGES[stageOf(x)][0] : 'עמוד')) + ' ' + n)).replace(/[\/:*?"<>|]/g, '');
+  return base + (/^data:image\/png/.test(x.image) ? '.png' : '.jpg');
+}
+function dlOne(x, n) {
+  const a = document.createElement('a'); a.href = dlUrl(x); a.download = fileName(x, n); a.rel = 'noopener';
+  document.body.append(a); a.click(); a.remove();
+}
+$('dlTop').addEventListener('click', () => { $('dlModal').hidden = false; });
+$('dlClose').addEventListener('click', () => { $('dlModal').hidden = true; });
+$('dlModal').addEventListener('click', e => { if (e.target === $('dlModal')) $('dlModal').hidden = true; });
+$('dlImgs').addEventListener('click', async () => {
+  $('dlModal').hidden = true;
+  const c = coverItem();
+  const list = (c && c.image ? [c] : []).concat(seq().filter(p => p && p.item && p.item.image).map(p => p.item));
+  if (!list.length) { setStatus('עוד אין תמונות בספר', 2500); return; }
+  for (let i = 0; i < list.length; i++) {
+    setStatus('מורידה ' + (i + 1) + ' מתוך ' + list.length + '…');
+    dlOne(list[i], i + 1);
+    await new Promise(r => setTimeout(r, 900));
+  }
+  setStatus('ההורדה הסתיימה. התמונות בתיקיית ההורדות. אם הדפדפן שואל, לאשר הורדה של כמה קבצים', 6000);
+});
+$('lbDl').addEventListener('click', e => { e.preventDefault(); if (current) dlOne(current, 1); });
 $('printBook').addEventListener('click', async () => {
+  $('dlModal').hidden = true;
   const area = $('printArea'); area.innerHTML = '';
   const s = seq(); let k = 0;
   s.forEach((p, i) => {
@@ -505,8 +561,8 @@ $('addTop').addEventListener('click', () => openUpload(INNER));
 // ===== העלאה =====
 let picks = [], upKind = INNER, editing = null;
 const MAX_PICKS = 10;
-// כמה תמונות בבת אחת: רק בעמוד חדש, לא בלוגו ולא בעריכה
-const multiOK = () => !editing && upKind !== COVER && $('fStage').value !== 'cover';
+// כמה תמונות בבת אחת: רק במוקאפים, בעמוד חדש
+const multiOK = () => !editing && upKind !== COVER && +$('fStage').value === MOCK && $('fStage').value !== '';
 // אזור ההעלאה הריק: חץ למעלה גדול וברור
 function dropEmpty(title) {
   const d = $('drop'); d.innerHTML = '';
@@ -517,6 +573,7 @@ function dropEmpty(title) {
 let upStage = -1;
 function openUpload(kind, item, stage) {
   upKind = kind; editing = item || null;
+  const free = stage == null;   // נפתח מהכפתור למעלה: אז בוחרים שלב
   const cover = kind === COVER;
   // שלב: מה שנבחר, ואם לא – השלב הראשון שעוד ריק
   // (אחרי ההזמנה ולפני הקישוטים מגיע הלוגו לכריכה)
@@ -531,9 +588,10 @@ function openUpload(kind, item, stage) {
   const o = el('option', '', 'עמוד נוסף'); o.value = -1; sel.append(o);
   sel.value = String(stage);
   stageHint();
-  $('stageWrap').hidden = cover || !!editing;
+  $('stageWrap').hidden = cover || !!editing || !free;
   $('upTitle').textContent = editing ? (cover ? 'עריכת הלוגו' : 'עריכת העמוד') : (cover ? 'הלוגו לכריכה' : 'עמוד חדש בספר');
-  $('capWrap').hidden = cover; $('linkWrap').hidden = cover; $('upHint').hidden = cover || !!editing;
+  // רק העלאת תמונה. שדה הקישור מופיע רק באלבום (או בעמוד שכבר יש בו קישור)
+  $('capWrap').hidden = true;
   picks = []; $('upErr').textContent = '';
   $('fTitle').value = editing ? (editing.title || '') : '';
   $('fLink').value = editing ? (editing.link || '') : '';
@@ -552,11 +610,13 @@ function openUpload(kind, item, stage) {
 function stageHint() {
   const v = $('fStage').value, cover = upKind === COVER || v === 'cover';
   $('file').multiple = multiOK();
-  $('fLink').placeholder = +v === ALBUM ? 'הקישור לאלבום' : 'https://www.canva.com/...';
+  const album = editing ? stageOf(editing) === ALBUM : (!cover && +v === ALBUM);
+  $('fLink').placeholder = album ? 'הקישור לאלבום' : 'https://www.canva.com/...';
+  $('linkWrap').hidden = !(album || (editing && editing.link));
+  $('upHint').hidden = !album || !!editing;
   if (editing || cover) return;
-  $('upHint').textContent = +v === ALBUM ? 'באלבום מספיק להדביק את הקישור. תמונה לא חובה'
-    : 'אפשר תמונה, קישור, או את שניהם. אפשר לבחור כמה תמונות יחד, וכל תמונה תקבל עמוד משלה';
-  if (!picks.length) dropEmpty(+v === ALBUM ? 'תמונה מהאלבום (לא חובה)' : 'העלאת תמונה או כמה תמונות');
+  $('upHint').textContent = 'באלבום מספיק להדביק את הקישור. תמונה לא חובה';
+  if (!picks.length) dropEmpty(+v === ALBUM ? 'תמונה מהאלבום (לא חובה)' : +v === MOCK ? 'העלאת המוקאפים (אפשר כמה תמונות יחד)' : 'העלאת תמונה');
 }
 $('fStage').addEventListener('change', stageHint);
 function closeUpload() { $('upModal').hidden = true; }
