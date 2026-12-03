@@ -36,6 +36,19 @@ td a{color:var(--ink)}
 .signature a{color:inherit;text-decoration:none;border-bottom:1px solid currentColor}
 .signature .sig-sep{margin:0 6px;opacity:.5}
 @media (max-width:560px){.hide-s{display:none}}
+/* דף השמות שהבנות רואות: כל אחת לוחצת על השם שלה ונכנסת לספר שלה */
+body.cls{background:#EEEAE3}
+.cls .wrap{max-width:760px;padding-top:48px}
+.cls-card{background:var(--paper);padding:44px 28px 34px;box-shadow:0 18px 40px -16px #3a332c40;position:relative}
+.cls-card::before{content:"";position:absolute;inset:12px;border:1px solid var(--line);pointer-events:none}
+.cls-eye{text-align:center;font-size:13px;letter-spacing:.42em;color:var(--soft);padding-left:.42em}
+.cls h1{text-align:center;margin:10px 0 6px;font-size:30px;font-weight:300;letter-spacing:.06em}
+.cls-orn{display:block;margin:0 auto 22px;width:120px;height:14px}
+.cls-hint{text-align:center;color:var(--soft);font-size:15px;margin:0 0 26px}
+.cls-names{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;position:relative}
+.cls-names a{display:flex;align-items:center;justify-content:center;min-height:58px;padding:10px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;font-size:19px;text-align:center}
+.cls-names a:hover,.cls-names a:focus{border-color:var(--ink);background:#F7F4EF}
+.cls-empty{text-align:center;color:var(--soft);padding:30px 0}
 </style>
 </head>
 <body>
@@ -154,7 +167,7 @@ function classLink() {
   if (!filter || !list.length) return '';
   const json = JSON.stringify({ g: filter === NOGROUP ? '' : filter, b: list.map(b => [b.name, b.id]) });
   const bin = Array.from(new TextEncoder().encode(json), c => String.fromCharCode(c)).join('');
-  return base + 'class.html#' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return base + '#' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 $('copyClass').onclick = async () => {
   const u = classLink();
@@ -163,7 +176,37 @@ $('copyClass').onclick = async () => {
 };
 $('openClass').onclick = () => { const u = classLink(); if (!u) { status('קודם בוחרים סדנה ברשימה למעלה'); return; } window.open(u, '_blank', 'noopener'); };
 $('reload').onclick = load;
-load();
+
+// בלי מפתח: זה הדף שהבנות מקבלות. הרשימה נמצאת בתוך הקישור (אחרי #)
+function showClass() {
+  let data = null;
+  try {
+    const s = location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/');
+    data = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0))));
+  } catch (e) {}
+  document.body.classList.add('cls');
+  const sig = document.querySelector('.signature').outerHTML;
+  const app = $('app'); app.innerHTML = '';
+  const card = el('div', 'cls-card');
+  card.append(el('div', 'cls-eye', 'ספר בת מצווה'));
+  const h = el('h1', '', (data && data.g) || 'הספרים שלנו'); card.append(h);
+  card.insertAdjacentHTML('beforeend', '<svg class="cls-orn" viewBox="0 0 120 14" fill="none" stroke="#C8BBA8" stroke-width=".8" stroke-linecap="round" aria-hidden="true"><path d="M2 7h46M72 7h46"/><path d="M60 7c-4-4-9-6-14-6 3 4 8 6 14 6zM60 7c4-4 9-6 14-6-3 4-8 6-14 6zM60 7c-4 4-9 6-14 6 3-4 8-6 14-6zM60 7c4 4 9 6 14 6-3-4-8-6-14-6z"/></svg>');
+  const ok = data && Array.isArray(data.b) && data.b.length;
+  if (ok) {
+    document.title = data.g || 'הספרים שלנו';
+    card.append(el('p', 'cls-hint', 'לחצי על השם שלך כדי להיכנס לספר שלך'));
+    const box = el('div', 'cls-names');
+    data.b.forEach(([name, id]) => {
+      if (!/^[a-z0-9]{10}$/.test(id)) return;
+      const a = el('a', '', name); a.href = link(id); box.append(a);
+    });
+    card.append(box);
+  } else card.append(el('div', 'cls-empty', 'הקישור לא שלם. כדאי לבקש מהמנחה את הקישור שוב.'));
+  app.append(card);
+  app.insertAdjacentHTML('beforeend', sig);
+}
+
+if (K) load(); else showClass();
 </script>
 </body>
 </html>
