@@ -211,17 +211,17 @@ const coverItem = () => { const c = items.filter(x => x.page === COVER).sort(byD
 const inner = () => items.filter(x => x.page !== COVER).sort(byDate);
 
 // השלבים לפי סדר המצגת. לכל שלב יש עמוד משלו בספר
+// [שם, טקסט לעמוד ריק, מספר השלב במצגת]. שלב 2 (הלוגו) נכנס לכריכה ולא לעמוד משלו
 const STAGES = [
-  ['ההזמנה שלי', 'כאן תיכנס ההזמנה שבחרת'],
-  ['הלוגו שלי', 'כאן ייכנס הלוגו שלך'],
-  ['הקישוטים שלי', 'כאן ייכנסו הקישוטים שלך'],
-  ['המוקאפים שלי', 'כאן ייכנסו המוקאפים'],
-  ['האלבום שלי', 'כאן ייכנס האלבום שעיצבת'],
-  ['זו אני', 'כאן ייכנס דף ״זו אני״']
+  ['ההזמנה שלי', 'כאן תיכנס ההזמנה שבחרת', 1],
+  ['הקישוטים שלי', 'כאן ייכנסו הקישוטים שלך', 3],
+  ['המוקאפים שלי', 'כאן ייכנסו המוקאפים', 4],
+  ['האלבום שלי', 'כאן ייכנס האלבום שעיצבת', 5],
+  ['זו אני', 'כאן ייכנס דף ״זו אני״', 6]
 ];
-// השלב נשמר בתוך מזהה הפריט: s1… עד s6… = שלב, x… = עמוד נוסף
-const stageOf = x => { const m = /^s([1-6])/.exec(x.id || ''); return m ? +m[1] - 1 : -1; };
-const newId = st => (st >= 0 ? 's' + (st + 1) + rid().slice(2) : 'x' + rid().slice(1));
+// השלב נשמר בתוך מזהה הפריט לפי מספר השלב במצגת: s1, s3…s6 = שלב, x… = עמוד נוסף
+const stageOf = x => { const m = /^s([1-6])/.exec(x.id || ''); return m ? STAGES.findIndex(s => s[2] === +m[1]) : -1; };
+const newId = st => (st >= 0 ? 's' + STAGES[st][2] + rid().slice(2) : 'x' + rid().slice(1));
 
 // רצף העמודים: כריכה, (במחשב: פנים הכריכה, כדי שהעמוד הראשון ייפתח משמאל),
 // עמוד לכל שלב, עמודים נוספים, עמוד ריק להוספה, כריכה אחורית
@@ -345,7 +345,7 @@ function renderPage(i, side) {
     pg.append(a);
     return pg;
   }
-  if (p.stage >= 0 && (p.first || !p.item)) pg.append(el('div', 'stg', 'שלב ' + (p.stage + 1) + ' · ' + STAGES[p.stage][0]));
+  if (p.stage >= 0 && (p.first || !p.item)) pg.append(el('div', 'stg', 'שלב ' + STAGES[p.stage][2] + ' · ' + STAGES[p.stage][0]));
   if (!p.item) {
     // עמוד שלב שעוד ריק
     const a = el('button', 'addpage'); a.type = 'button';
@@ -477,10 +477,15 @@ function openUpload(kind, item, stage) {
   upKind = kind; editing = item || null;
   const cover = kind === COVER;
   // שלב: מה שנבחר, ואם לא – השלב הראשון שעוד ריק
-  if (stage == null) { const done = new Set(inner().map(stageOf)); stage = STAGES.findIndex((_, k) => !done.has(k)); }
+  // (אחרי ההזמנה ולפני הקישוטים מגיע הלוגו לכריכה)
+  if (stage == null) {
+    const done = new Set(inner().map(stageOf));
+    stage = !done.has(0) ? 0 : !coverItem() ? 'cover' : STAGES.findIndex((_, k) => !done.has(k));
+  }
   upStage = stage;
   const sel = $('fStage'); sel.innerHTML = '';
-  STAGES.forEach((s, k) => { const o = el('option', '', 'שלב ' + (k + 1) + ' · ' + s[0]); o.value = k; sel.append(o); });
+  STAGES.forEach((s, k) => { const o = el('option', '', 'שלב ' + s[2] + ' · ' + s[0]); o.value = k; sel.append(o); });
+  const oc = el('option', '', 'שלב 2 · הלוגו (לכריכה)'); oc.value = 'cover'; sel.insertBefore(oc, sel.children[1]);
   const o = el('option', '', 'עמוד נוסף'); o.value = -1; sel.append(o);
   sel.value = String(stage);
   $('stageWrap').hidden = cover || !!editing;
@@ -568,12 +573,13 @@ $('upForm').addEventListener('submit', async e => {
   }
 
   if (!picked && !link) { $('upErr').textContent = cover ? 'קודם בוחרים את הלוגו' : 'צריך תמונה או קישור'; return; }
+  // בחרו "הלוגו" ברשימה: עובר לכריכה
+  if (!cover && !editing && $('fStage').value === 'cover') {
+    if (!picked) { $('upErr').textContent = 'קודם בוחרים את הלוגו'; return; }
+    upKind = COVER; return $('upForm').requestSubmit();
+  }
   const stg = cover ? -1 : +$('fStage').value;
   const entry = { id: cover ? rid() : newId(stg), page: upKind, title, link, image: picked || '', date: Date.now(), pending: !DEMO };
-  // לוגו בשלב 2, כשעוד אין לוגו בכריכה: נכנס גם לכריכה
-  const alsoCover = !cover && stg === 1 && picked && !coverItem();
-  const coverEntry = alsoCover ? { id: rid(), page: COVER, title: '', link: '', image: picked, date: Date.now(), pending: !DEMO } : null;
-  if (coverEntry) items.push(coverEntry);
   $('upSend').disabled = true;
   items.push(entry);
   closeUpload();
@@ -582,7 +588,6 @@ $('upForm').addEventListener('submit', async e => {
   setStatus('שומרת בספר…');
   try {
     await post({ page: entry.page, title: entry.title, link: entry.link, imageBase64: entry.image, item: entry.id });
-    if (coverEntry) await post({ page: COVER, title: '', link: '', imageBase64: coverEntry.image, item: coverEntry.id });
     afterSave(entry.id);
   } catch (err) { setStatus('השמירה לא הצליחה. בדקי את האינטרנט ונסי שוב'); items = items.filter(x => x !== entry); render(); }
 });
