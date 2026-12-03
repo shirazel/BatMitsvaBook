@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ספר בת המצווה שלי</title>
+<title>ספר מיתוג בת מצווה</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@200..700&display=swap">
@@ -119,6 +119,11 @@ button{font-family:inherit;cursor:pointer}
 .drop .ds{font-size:13px}
 .drop:hover .up{transform:translateY(-2px)}
 .drop.over{background:#F5F2EC}
+.drop .thumbs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.drop .thumbs img{height:84px;width:auto;max-width:120px;object-fit:contain;border:1px solid var(--line);border-radius:4px;background:#fff}
+.addpage .alb{width:calc(var(--u)*30);height:auto;color:var(--soft)}
+.linkcard .ic.alb{width:calc(var(--u)*30);height:auto;border:0;border-radius:0}
+.linkcard .ic.alb svg{width:100%;height:auto}
 .row{display:flex;gap:10px;justify-content:flex-start;flex-wrap:wrap}
 .btn{border:0;border-radius:999px;padding:10px 22px;font-size:15px;font-weight:500;background:var(--ink);color:#fff}
 .btn.ghost{background:transparent;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
@@ -182,7 +187,7 @@ button{font-family:inherit;cursor:pointer}
   <form class="sheet" id="upForm">
     <h3 id="upTitle">עמוד חדש בספר</h3>
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="בחירת תמונה">בחרי תמונה או גררי אותה לכאן</div>
-    <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+    <input type="file" id="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
     <label id="stageWrap">לאיזה שלב?<select id="fStage"></select></label>
     <label id="capWrap">כותרת קצרה (לא חובה)<input type="text" id="fTitle" maxlength="80" placeholder="למשל: ההזמנה שבחרתי"></label>
     <label id="linkWrap">קישור (לא חובה)<input type="text" id="fLink" maxlength="500" inputmode="url" dir="ltr" placeholder="https://www.canva.com/..."></label>
@@ -228,12 +233,15 @@ const inner = () => items.filter(x => x.page !== COVER).sort(byDate);
 const STAGES = [
   ['ההזמנה שלי', 'כאן תיכנס ההזמנה שבחרת', 1],
   ['הקישוטים שלי', 'כאן ייכנסו הקישוטים שלך', 3],
-  ['המוקאפים שלי', 'כאן ייכנסו המוקאפים', 4],
-  ['האלבום שלי', 'כאן ייכנס האלבום שעיצבת', 5],
+  ['המוקאפים שלי', 'כאן ייכנסו המוקאפים (אפשר כמה תמונות)', 4],
+  ['האלבום שלי', 'כאן ייכנס הקישור לאלבום', 5],
   ['זו אני', 'כאן ייכנס דף ״זו אני״', 6]
 ];
 // השלב נשמר בתוך מזהה הפריט לפי מספר השלב במצגת: s1, s3…s6 = שלב, x… = עמוד נוסף
 const stageOf = x => { const m = /^s([1-6])/.exec(x.id || ''); return m ? STAGES.findIndex(s => s[2] === +m[1]) : -1; };
+const ALBUM = STAGES.findIndex(s => s[2] === 5);
+// ציור של אלבום פתוח עם סימן קישור
+const ALBUM_SVG = '<svg viewBox="0 0 120 84" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M60 14C48 8 28 7 10 10v62c18-3 38-2 50 4 12-6 32-7 50-4V10C92 7 72 8 60 14Z"/><path d="M60 14v62"/><rect x="19" y="20" width="31" height="22" rx="1.5"/><path d="m21 39 9-9 7 6 5-4 7 6"/><circle cx="42" cy="26" r="2.2"/><path d="M19 50h31M19 56h22"/><rect x="70" y="20" width="31" height="22" rx="1.5" opacity=".55"/><path d="M80 57.5a4 4 0 0 0 5.7 0l3.8-3.8a4 4 0 0 0-5.7-5.7l-1.1 1.1"/><path d="M85.6 51.9a4 4 0 0 0-5.7 0l-3.8 3.8a4 4 0 0 0 5.7 5.7l1.1-1.1"/></svg>';
 const newId = st => (st >= 0 ? 's' + STAGES[st][2] + rid().slice(2) : 'x' + rid().slice(1));
 
 // רצף העמודים: כריכה, (במחשב: פנים הכריכה, כדי שהעמוד הראשון ייפתח משמאל),
@@ -333,7 +341,7 @@ function renderPage(i, side) {
       const ph = el('div', 'ph'); ph.append(el('span', 'plus', '+'), el('span', 't', 'כאן ייכנס הלוגו שלך'));
       lg.append(ph); lg.addEventListener('click', () => openUpload(COVER));
     }
-    pg.append(lg, el('div', 'sub', 'ספר בת מצווה'));
+    pg.append(lg, el('div', 'sub', 'ספר מיתוג בת מצווה'));
     return pg;
   }
   if (p === 'end') {
@@ -349,7 +357,7 @@ function renderPage(i, side) {
   const pg = el('section', 'page ' + side);
   const o = el('div', 'orn'); o.innerHTML = ORN; pg.append(o);
   if (p === 'blank') return pg;
-  if (p === 'inside') { if (NAME) pg.append(el('div', 'inside-t', 'הספר של ' + NAME)); return pg; }
+  if (p === 'inside') { if (NAME) pg.append(el('div', 'inside-t', 'ספר המיתוג של ' + NAME)); return pg; }
   const num = String(i - (isWide() ? 1 : 0));
   if (p === 'add') {
     const a = el('button', 'addpage'); a.type = 'button';
@@ -362,7 +370,9 @@ function renderPage(i, side) {
   if (!p.item) {
     // עמוד שלב שעוד ריק
     const a = el('button', 'addpage'); a.type = 'button';
-    a.append(el('span', 'plus', '+'), el('span', 't', STAGES[p.stage][1]));
+    if (p.stage === ALBUM) { const d = el('span', 'alb'); d.innerHTML = ALBUM_SVG; a.append(d); }
+    else a.append(el('span', 'plus', '+'));
+    a.append(el('span', 't', STAGES[p.stage][1]));
     a.addEventListener('click', () => openUpload(INNER, null, p.stage));
     pg.append(a, el('div', 'pnum', num));
     return pg;
@@ -379,13 +389,12 @@ function renderPage(i, side) {
   } else if (p.link) {
     // עמוד של קישור בלבד
     const a = el('a', 'linkcard'); a.href = p.link; a.target = '_blank'; a.rel = 'noopener';
-    const ic = el('span', 'ic'); ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>';
+    const ic = el('span', 'ic'); if (st === ALBUM) { ic.classList.add('alb'); ic.innerHTML = ALBUM_SVG; } else ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>';
     a.append(ic, el('span', 'lt', p.title || hostOf(p.link)), el('span', 'lh', hostOf(p.link)), el('span', 'go', 'פתיחה ↗'));
     pg.append(a);
   }
   if (!p.pending) pg.append(editBtn(p));
   pg.append(el('div', 'pnum', num));
-  void st;
   return pg;
 }
 
@@ -400,7 +409,7 @@ function fillBook(bk, idxs) {
 
 function render() {
   if (!VALID) return;
-  const t = NAME ? 'הספר של ' + NAME : 'ספר בת המצווה שלי';
+  const t = NAME ? 'ספר המיתוג של ' + NAME : 'ספר מיתוג בת מצווה';
   $('hTitle').textContent = t; document.title = t;
   const vs = views();
   if (viewIdx > vs.length - 1) viewIdx = vs.length - 1;
@@ -491,7 +500,10 @@ $('copyMine').addEventListener('click', async () => {
 $('addTop').addEventListener('click', () => openUpload(INNER));
 
 // ===== העלאה =====
-let picked = null, upKind = INNER, editing = null;
+let picks = [], upKind = INNER, editing = null;
+const MAX_PICKS = 10;
+// כמה תמונות בבת אחת: רק בעמוד חדש, לא בלוגו ולא בעריכה
+const multiOK = () => !editing && upKind !== COVER && $('fStage').value !== 'cover';
 // אזור ההעלאה הריק: חץ למעלה גדול וברור
 function dropEmpty(title) {
   const d = $('drop'); d.innerHTML = '';
@@ -515,10 +527,11 @@ function openUpload(kind, item, stage) {
   const oc = el('option', '', 'שלב 2 · הלוגו (לכריכה)'); oc.value = 'cover'; sel.insertBefore(oc, sel.children[1]);
   const o = el('option', '', 'עמוד נוסף'); o.value = -1; sel.append(o);
   sel.value = String(stage);
+  stageHint();
   $('stageWrap').hidden = cover || !!editing;
   $('upTitle').textContent = editing ? (cover ? 'עריכת הלוגו' : 'עריכת העמוד') : (cover ? 'הלוגו לכריכה' : 'עמוד חדש בספר');
   $('capWrap').hidden = cover; $('linkWrap').hidden = cover; $('upHint').hidden = cover || !!editing;
-  picked = null; $('upErr').textContent = '';
+  picks = []; $('upErr').textContent = '';
   $('fTitle').value = editing ? (editing.title || '') : '';
   $('fLink').value = editing ? (editing.link || '') : '';
   const d = $('drop'); d.innerHTML = ''; d.style.flexDirection = ''; d.style.gap = '';
@@ -527,10 +540,22 @@ function openUpload(kind, item, stage) {
     d.append(el('div', '', 'לחצי כדי להחליף תמונה'));
     d.style.flexDirection = 'column'; d.style.gap = '8px';
   } else dropEmpty(cover ? 'העלאת הלוגו' : (editing ? 'הוספת תמונה לעמוד' : 'העלאת תמונה'));
+  stageHint();
   $('upSend').textContent = editing ? 'שמירה' : 'הוספה לספר';
   $('upDel').hidden = !editing;
   $('upSend').disabled = false; $('upModal').hidden = false;
 }
+// הטקסט מתחת לשדות משתנה לפי השלב: במוקאפים אפשר כמה תמונות, באלבום מספיק קישור
+function stageHint() {
+  const v = $('fStage').value, cover = upKind === COVER || v === 'cover';
+  $('file').multiple = multiOK();
+  $('fLink').placeholder = +v === ALBUM ? 'הקישור לאלבום' : 'https://www.canva.com/...';
+  if (editing || cover) return;
+  $('upHint').textContent = +v === ALBUM ? 'באלבום מספיק להדביק את הקישור. תמונה לא חובה'
+    : 'אפשר תמונה, קישור, או את שניהם. אפשר לבחור כמה תמונות יחד, וכל תמונה תקבל עמוד משלה';
+  if (!picks.length) dropEmpty(+v === ALBUM ? 'תמונה מהאלבום (לא חובה)' : 'העלאת תמונה או כמה תמונות');
+}
+$('fStage').addEventListener('change', stageHint);
 function closeUpload() { $('upModal').hidden = true; }
 $('upCancel').addEventListener('click', closeUpload);
 $('upModal').addEventListener('click', e => { if (e.target === $('upModal')) closeUpload(); });
@@ -538,16 +563,13 @@ $('drop').addEventListener('click', () => $('file').click());
 $('drop').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
 $('drop').addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
 $('drop').addEventListener('dragleave', () => $('drop').classList.remove('over'));
-$('drop').addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); });
-$('file').addEventListener('change', e => { if (e.target.files[0]) pick(e.target.files[0]); e.target.value = ''; });
+$('drop').addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); if (e.dataTransfer.files.length) takeFiles(e.dataTransfer.files); });
+$('file').addEventListener('change', e => { if (e.target.files.length) takeFiles(e.target.files); e.target.value = ''; });
 
 // מקטינה את התמונה. PNG נשאר PNG כדי לשמור על רקע שקוף
-async function pick(file) {
-  $('upErr').textContent = '';
-  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { $('upErr').textContent = 'אפשר להעלות רק תמונה (PNG, JPG או WEBP)'; return; }
-  $('drop').textContent = 'מכינה את התמונה…';
+async function prep(file) {
+  const url = URL.createObjectURL(file);
   try {
-    const url = URL.createObjectURL(file);
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
     const MAX = 1600;
     let w = img.naturalWidth, h = img.naturalHeight;
@@ -567,10 +589,29 @@ async function pick(file) {
       ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
       out = c.toDataURL('image/jpeg', 0.86);
     }
-    URL.revokeObjectURL(url);
-    picked = out;
-    $('drop').innerHTML = ''; const pv = el('img'); pv.src = out; pv.alt = 'התמונה שנבחרה'; $('drop').append(pv);
-  } catch (e) { picked = null; $('drop').textContent = 'לא הצלחתי לפתוח את התמונה. נסי תמונה אחרת'; }
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}
+async function takeFiles(list) {
+  $('upErr').textContent = '';
+  let files = [...list];
+  const bad = files.filter(f => !/^image\/(png|jpeg|webp)$/.test(f.type));
+  files = files.filter(f => !bad.includes(f));
+  if (!files.length) { $('upErr').textContent = 'אפשר להעלות רק תמונה (PNG, JPG או WEBP)'; return; }
+  if (!multiOK()) files = files.slice(0, 1);
+  else if (files.length > MAX_PICKS) { files = files.slice(0, MAX_PICKS); $('upErr').textContent = 'אפשר עד ' + MAX_PICKS + ' תמונות בבת אחת'; }
+  $('drop').textContent = files.length > 1 ? 'מכינה ' + files.length + ' תמונות…' : 'מכינה את התמונה…';
+  const out = [];
+  for (const f of files) { try { out.push(await prep(f)); } catch (e) {} }
+  picks = out;
+  const d = $('drop'); d.innerHTML = '';
+  if (!out.length) { d.textContent = 'לא הצלחתי לפתוח את התמונה. נסי תמונה אחרת'; return; }
+  if (out.length === 1) { const pv = el('img'); pv.src = out[0]; pv.alt = 'התמונה שנבחרה'; d.append(pv); }
+  else {
+    const t = el('div', 'thumbs'); out.forEach(u => { const pv = el('img'); pv.src = u; pv.alt = ''; t.append(pv); });
+    d.append(t, el('div', 'ds', out.length + ' תמונות · כל תמונה בעמוד משלה'));
+  }
+  if (bad.length) $('upErr').textContent = 'חלק מהקבצים לא תמונות ולכן לא נוספו';
 }
 
 function afterSave(id) {
@@ -589,6 +630,7 @@ $('upForm').addEventListener('submit', async e => {
   // עריכה של עמוד קיים
   if (editing) {
     const x = editing;
+    const picked = picks[0] || null;
     if (!picked && !x.image && !link) { $('upErr').textContent = 'צריך תמונה או קישור'; return; }
     $('upSend').disabled = true; closeUpload();
     x.title = title; x.link = link; if (picked) x.image = picked;
@@ -601,19 +643,23 @@ $('upForm').addEventListener('submit', async e => {
     return;
   }
 
-  if (!picked && !link) { $('upErr').textContent = cover ? 'קודם בוחרים את הלוגו' : 'צריך תמונה או קישור'; return; }
+  if (!picks.length && !link) { $('upErr').textContent = cover ? 'קודם בוחרים את הלוגו' : 'צריך תמונה או קישור'; return; }
   const stg = cover ? -1 : +$('fStage').value;
-  const entry = { id: cover ? rid() : newId(stg), page: upKind, title, link, image: picked || '', date: Date.now(), pending: !DEMO };
+  const imgs = cover ? picks.slice(0, 1) : (picks.length ? picks : ['']);
+  const now = Date.now();
+  // כל תמונה בעמוד משלה. הכותרת לכולן, הקישור לראשונה
+  const entries = imgs.map((image, j) => ({ id: cover ? rid() : newId(stg), page: upKind, title, link: j === 0 ? link : '', image, date: now + j, pending: !DEMO }));
   $('upSend').disabled = true;
-  items.push(entry);
+  items.push(...entries);
   closeUpload();
-  viewIdx = entry.page === COVER ? 0 : viewOf(seq().findIndex(s => s && s.item === entry)); render();
-  if (DEMO) { demoSave(items); setStatus('נוסף לספר (הדגמה)', 2500); return; }
-  setStatus('שומרת בספר…');
-  try {
-    await post({ page: entry.page, title: entry.title, link: entry.link, imageBase64: entry.image, item: entry.id });
-    afterSave(entry.id);
-  } catch (err) { setStatus('השמירה לא הצליחה. בדקי את האינטרנט ונסי שוב'); items = items.filter(x => x !== entry); render(); }
+  viewIdx = cover ? 0 : viewOf(seq().findIndex(s => s && s.item === entries[0])); render();
+  if (DEMO) { demoSave(items); setStatus(entries.length > 1 ? entries.length + ' עמודים נוספו (הדגמה)' : 'נוסף לספר (הדגמה)', 2500); return; }
+  setStatus(entries.length > 1 ? 'שומרת ' + entries.length + ' עמודים…' : 'שומרת בספר…');
+  for (const entry of entries) {
+    try { await post({ page: entry.page, title: entry.title, link: entry.link, imageBase64: entry.image, item: entry.id }); }
+    catch (err) { items = items.filter(x => x !== entry); render(); setStatus('חלק מהשמירה לא הצליח. בדקי את האינטרנט ונסי שוב'); return; }
+  }
+  afterSave(entries[entries.length - 1].id);
 });
 
 // ===== תצוגה מוגדלת והסרה =====

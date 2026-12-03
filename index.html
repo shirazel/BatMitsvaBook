@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ספרי בת מצווה – ניהול</title>
-<script>if(!new URLSearchParams(location.search).get('k')){document.documentElement.classList.add('pub');document.title='הספרים שלנו';}</script>
+<title>ספרי מיתוג בת מצווה – ניהול</title>
+<script>if(!new URLSearchParams(location.search).get('k')){document.documentElement.classList.add('pub');document.title='ספר מיתוג בת מצווה';}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@300..700&display=swap">
 <style>
 :root{--paper:#FCFBF8;--bg:#E9E6E1;--line:#D9D1C5;--ink:#4B4540;--soft:#8C847B}
@@ -56,7 +56,7 @@ body.cls{background:#EEEAE3}
 </head>
 <body>
 <div class="wrap" id="app">
-  <h1>ספרי בת מצווה</h1>
+  <h1>ספרי מיתוג בת מצווה</h1>
   <p class="sub">כל בת מקבלת ספר אישי עם קישור משלה. אותו דף משמש לכל הסדנאות.</p>
 
   <div class="card">
@@ -201,12 +201,12 @@ async function showClass() {
   const sig = document.querySelector('.signature').outerHTML;
   const app = $('app'); app.innerHTML = '';
   const card = el('div', 'cls-card');
-  card.append(el('div', 'cls-eye', 'ספר בת מצווה'));
+  card.append(el('div', 'cls-eye', 'ספר מיתוג בת מצווה'));
   const h = el('h1', '', (data && data.g) || 'הספרים שלנו'); card.append(h);
   card.insertAdjacentHTML('beforeend', '<svg class="cls-orn" viewBox="0 0 120 14" fill="none" stroke="#C8BBA8" stroke-width=".8" stroke-linecap="round" aria-hidden="true"><path d="M2 7h46M72 7h46"/><path d="M60 7c-4-4-9-6-14-6 3 4 8 6 14 6zM60 7c4-4 9-6 14-6-3 4-8 6-14 6zM60 7c-4 4-9 6-14 6 3-4 8-6 14-6zM60 7c4 4 9 6 14 6-3-4-8-6-14-6z"/></svg>');
   const ok = data && Array.isArray(data.b) && data.b.length;
   if (ok) {
-    document.title = data.g || 'הספרים שלנו';
+    document.title = data.g || 'ספר מיתוג בת מצווה';
     card.append(el('p', 'cls-hint', 'לחצי על השם שלך כדי להיכנס לספר שלך'));
     const box = el('div', 'cls-names');
     data.b.forEach(([name, id]) => {
