@@ -61,7 +61,8 @@ body.cls{background:#EEEAE3}
     <label>שם הסדנה<input type="text" id="group" maxlength="60" list="groupList" placeholder="למשל: בת המצווה של נועה, 4.12"></label>
     <datalist id="groupList"></datalist>
     <label>שמות הבנות, שם בכל שורה<textarea id="names" placeholder="נועה&#10;מאיה&#10;תמר"></textarea></label>
-    <div class="row"><button class="btn" id="create">יצירת ספרים</button><span class="status" id="status"></span></div>
+    <div class="row"><button class="btn" id="create">יצירת ספרים</button><button class="btn ghost" id="openBoard">הלוח של הבנות ↗</button><span class="status" id="status"></span></div>
+    <p style="margin:12px 0 0;font-size:13px;color:var(--soft)">הלוח של הבנות נמצא בכתובת <b dir="ltr">shirazel.github.io/BatMitsvaBook</b> ומציג תמיד את הסדנה האחרונה שיצרת.</p>
   </div>
 
   <div class="card">
@@ -151,7 +152,7 @@ $('create').onclick = async () => {
   $('create').disabled = true; status('יוצרת ספרים…');
   for (const n of names) { const id = rid(); await post({ action: 'createBook', id, name: n, group }); books.push({ id, name: n, group, count: 0, created: Date.now() }); }
   filter = group; localStorage.setItem('bm-filter', filter); render();
-  $('names').value = ''; $('create').disabled = false; status('נוצרו ' + names.length + ' ספרים ✓');
+  $('names').value = ''; $('create').disabled = false; status('נוצרו ' + names.length + ' ספרים ✓ הלוח של הסדנה מעודכן');
   setTimeout(load, 3000);
 };
 $('copyAll').onclick = async () => {
@@ -175,15 +176,24 @@ $('copyClass').onclick = async () => {
   await navigator.clipboard.writeText(u); status('הקישור הועתק ✓ שולחים אותו לקבוצה, וכל אחת לוחצת על השם שלה');
 };
 $('openClass').onclick = () => { const u = classLink(); if (!u) { status('קודם בוחרים סדנה ברשימה למעלה'); return; } window.open(u, '_blank', 'noopener'); };
+$('openBoard').onclick = () => window.open(base, '_blank', 'noopener');
 $('reload').onclick = load;
 
 // בלי מפתח: זה הדף שהבנות מקבלות. הרשימה נמצאת בתוך הקישור (אחרי #)
-function showClass() {
+// בלי # בכתובת: הלוח מציג אוטומטית את הסדנה האחרונה שנוצרה
+async function showClass() {
   let data = null;
-  try {
-    const s = location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/');
-    data = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0))));
-  } catch (e) {}
+  if (location.hash.length > 1) {
+    try {
+      const s = location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/');
+      data = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0))));
+    } catch (e) {}
+  } else if (SCRIPT_URL) {
+    try {
+      const d = await (await fetch(SCRIPT_URL + '?current=1&t=' + Date.now())).json();
+      if (d.list) data = { g: d.group, b: d.list.map(x => [x.name, x.id]) };
+    } catch (e) {}
+  }
   document.body.classList.add('cls');
   const sig = document.querySelector('.signature').outerHTML;
   const app = $('app'); app.innerHTML = '';
@@ -201,7 +211,7 @@ function showClass() {
       const a = el('a', '', name); a.href = link(id); box.append(a);
     });
     card.append(box);
-  } else card.append(el('div', 'cls-empty', 'הקישור לא שלם. כדאי לבקש מהמנחה את הקישור שוב.'));
+  } else card.append(el('div', 'cls-empty', location.hash.length > 1 ? 'הקישור לא שלם. כדאי לבקש מהמנחה את הקישור שוב.' : 'עוד אין שמות. הם יופיעו כאן אחרי שהמנחה תיצור את הספרים.'));
   app.append(card);
   app.insertAdjacentHTML('beforeend', sig);
 }
