@@ -55,7 +55,7 @@ td a{color:var(--ink)}
     <div class="head">
       <div class="row"><h2 style="margin:0">הספרים</h2>
         <select id="filter" aria-label="בחירת סדנה"></select></div>
-      <div class="row"><button class="btn ghost small" id="copyAll">העתקת הקישורים של הסדנה</button><button class="btn ghost small" id="reload">⟳ רענון</button></div>
+      <div class="row"><button class="btn small" id="copyClass">🔗 קישור אחד לכל הבנות</button><button class="btn ghost small" id="openClass">תצוגה</button><button class="btn ghost small" id="copyAll">רשימת קישורים</button><button class="btn ghost small" id="reload">⟳ רענון</button></div>
     </div>
     <table><thead><tr><th>שם</th><th class="hide-s">סדנה</th><th>עמודים</th><th></th></tr></thead><tbody id="list"></tbody></table>
   </div>
@@ -148,6 +148,20 @@ $('copyAll').onclick = async () => {
   await navigator.clipboard.writeText(head + list.map(b => b.name + ': ' + link(b.id)).join('\n'));
   status('הקישורים הועתקו ✓ אפשר להדביק בווטסאפ');
 };
+// קישור אחד לדף הקישורים של הסדנה. הרשימה נשמרת בתוך הקישור, בלי מפתח הניהול
+function classLink() {
+  const list = shown();
+  if (!filter || !list.length) return '';
+  const json = JSON.stringify({ g: filter === NOGROUP ? '' : filter, b: list.map(b => [b.name, b.id]) });
+  const bin = Array.from(new TextEncoder().encode(json), c => String.fromCharCode(c)).join('');
+  return base + 'class.html#' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+$('copyClass').onclick = async () => {
+  const u = classLink();
+  if (!u) { status('קודם בוחרים סדנה ברשימה למעלה'); return; }
+  await navigator.clipboard.writeText(u); status('הקישור הועתק ✓ שולחים אותו לקבוצה, וכל אחת לוחצת על השם שלה');
+};
+$('openClass').onclick = () => { const u = classLink(); if (!u) { status('קודם בוחרים סדנה ברשימה למעלה'); return; } window.open(u, '_blank', 'noopener'); };
 $('reload').onclick = load;
 load();
 </script>
