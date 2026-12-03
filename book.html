@@ -57,6 +57,8 @@ button{font-family:inherit;cursor:pointer}
 .golink{position:absolute;bottom:calc(var(--u)*8.2);left:50%;transform:translateX(-50%);font-size:max(11px,calc(var(--u)*2.3));color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line);white-space:nowrap}
 .edit{position:absolute;top:calc(var(--u)*3.5);left:calc(var(--u)*3.5);width:calc(var(--u)*7);height:calc(var(--u)*7);min-width:28px;min-height:28px;border-radius:50%;border:1px solid var(--line);background:#fffc;color:var(--soft);font-size:max(13px,calc(var(--u)*3));z-index:4;opacity:.75}
 .edit:hover{opacity:1}
+.dl{position:absolute;top:calc(var(--u)*3.5);left:calc(var(--u)*12);width:calc(var(--u)*7);height:calc(var(--u)*7);min-width:28px;min-height:28px;border-radius:50%;border:1px solid var(--line);background:#fffc;color:var(--soft);font-size:max(13px,calc(var(--u)*3));z-index:4;opacity:.75;display:flex;align-items:center;justify-content:center;padding:0}
+.dl:hover{opacity:1}
 .more{position:absolute;bottom:calc(var(--u)*3.5);left:calc(var(--u)*3.5);border:1px solid var(--line);background:#fffc;color:var(--ink);border-radius:999px;padding:calc(var(--u)*1) calc(var(--u)*3);font:inherit;font-size:max(12px,calc(var(--u)*2.4));z-index:4}
 .more:hover{border-color:var(--soft)}
 /* עמוד של קישור בלבד */
@@ -165,7 +167,7 @@ button{font-family:inherit;cursor:pointer}
   body>*:not(#printArea){display:none!important}
   #printArea{display:block}
   #printArea .page{width:200mm;height:250mm;--u:2mm;box-shadow:none;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  #printArea .edit,#printArea .golink,#printArea .more{display:none}
+  #printArea .edit,#printArea .golink,#printArea .more,#printArea .dl{display:none}
 }
 </style>
 </head>
@@ -176,7 +178,7 @@ button{font-family:inherit;cursor:pointer}
     <div class="tools">
       <span class="status" id="status" aria-live="polite"></span>
       <span class="counter" id="counter"></span>
-      <button class="dl-top" id="dlTop" title="הורדה ושמירה במחשב">⤓ הורדה</button>
+      <button class="dl-top" id="printBook" title="כל הספר כקובץ PDF או הדפסה">⎙ PDF</button>
       <button class="icon-btn" id="copyMine" title="העתקת הקישור לספר שלי" aria-label="העתקת הקישור לספר שלי">🔗</button>
       <button class="icon-btn" id="refresh" title="רענון" aria-label="רענון">⟳</button>
       <button class="add-top" id="addTop">+ הוספת עמוד</button>
@@ -204,15 +206,6 @@ button{font-family:inherit;cursor:pointer}
     <div class="err" id="upErr"></div>
     <div class="row"><button class="btn" type="submit" id="upSend">הוספה לספר</button><button class="btn ghost" type="button" id="upCancel">ביטול</button><button class="btn danger" type="button" id="upDel" hidden style="margin-inline-start:auto">הסרה מהספר</button></div>
   </form>
-</div>
-
-<div class="modal" id="dlModal" hidden>
-  <div class="sheet">
-    <h3>הורדה ושמירה במחשב</h3>
-    <button class="dlopt" type="button" id="dlImgs"><b>⤓ הורדת כל התמונות</b><span>כל תמונה נשמרת כקובץ בתיקיית ההורדות</span></button>
-    <button class="dlopt" type="button" id="printBook"><b>⎙ כל הספר כקובץ PDF או הדפסה</b><span>בחלון שנפתח בוחרים "שמירה כ-PDF" או מדפסת</span></button>
-    <div class="row"><button class="btn ghost" type="button" id="dlClose">סגירה</button></div>
-  </div>
 </div>
 
 <div class="modal lb" id="lb" hidden>
@@ -422,6 +415,12 @@ function renderPage(i, side) {
     pg.append(a);
   }
   if (!p.pending) pg.append(editBtn(p));
+  if (p.image && !p.pending) {
+    // הורדת התמונה של העמוד הזה כקובץ
+    const x = p, d = el('button', 'dl', '⤓'); d.type = 'button'; d.title = 'הורדת התמונה'; d.setAttribute('aria-label', 'הורדת התמונה');
+    d.addEventListener('click', e => { e.stopPropagation(); dlOne(x, num); });
+    pg.append(d);
+  }
   pg.append(el('div', 'pnum', num));
   return pg;
 }
@@ -522,24 +521,8 @@ function dlOne(x, n) {
   const a = document.createElement('a'); a.href = dlUrl(x); a.download = fileName(x, n); a.rel = 'noopener';
   document.body.append(a); a.click(); a.remove();
 }
-$('dlTop').addEventListener('click', () => { $('dlModal').hidden = false; });
-$('dlClose').addEventListener('click', () => { $('dlModal').hidden = true; });
-$('dlModal').addEventListener('click', e => { if (e.target === $('dlModal')) $('dlModal').hidden = true; });
-$('dlImgs').addEventListener('click', async () => {
-  $('dlModal').hidden = true;
-  const c = coverItem();
-  const list = (c && c.image ? [c] : []).concat(seq().filter(p => p && p.item && p.item.image).map(p => p.item));
-  if (!list.length) { setStatus('עוד אין תמונות בספר', 2500); return; }
-  for (let i = 0; i < list.length; i++) {
-    setStatus('מורידה ' + (i + 1) + ' מתוך ' + list.length + '…');
-    dlOne(list[i], i + 1);
-    await new Promise(r => setTimeout(r, 900));
-  }
-  setStatus('ההורדה הסתיימה. התמונות בתיקיית ההורדות. אם הדפדפן שואל, לאשר הורדה של כמה קבצים', 6000);
-});
 $('lbDl').addEventListener('click', e => { e.preventDefault(); if (current) dlOne(current, 1); });
 $('printBook').addEventListener('click', async () => {
-  $('dlModal').hidden = true;
   const area = $('printArea'); area.innerHTML = '';
   const s = seq(); let k = 0;
   s.forEach((p, i) => {
