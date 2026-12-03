@@ -50,7 +50,7 @@ button{font-family:inherit;cursor:pointer}
 .fit{--r:1;width:min(100cqw,calc(100cqh * var(--r)));height:min(100cqh,calc(100cqw / var(--r)))}
 .fit img{width:100%;height:100%;object-fit:contain;display:block}
 /* רקע לבן של לוגו "נבלע" בצבע העמוד, כך שהלוגו נראה כאילו הוא שקוף */
-.cover .logo .fit img,.pic .fit img{mix-blend-mode:multiply}
+.cover .logo .fit img,.pic .fit img{mix-blend-mode:multiply;filter:brightness(1.05)}
 .cap{position:absolute;bottom:calc(var(--u)*9.5);right:calc(var(--u)*11);left:calc(var(--u)*11);text-align:center;font-size:max(12px,calc(var(--u)*2.7));font-weight:300;letter-spacing:.04em;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pnum{position:absolute;bottom:calc(var(--u)*5);right:0;left:0;text-align:center;font-size:max(10px,calc(var(--u)*2));letter-spacing:.2em;color:var(--orn)}
 .page:has(.golink) .cap{bottom:calc(var(--u)*12.5)}
@@ -109,6 +109,12 @@ button{font-family:inherit;cursor:pointer}
 .sheet input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:#fff}
 .drop{border:1px dashed var(--line);border-radius:6px;min-height:190px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--soft);cursor:pointer;overflow:hidden;background:#fff;padding:10px}
 .drop img{max-width:100%;max-height:260px;object-fit:contain}
+.drop{flex-direction:column;gap:10px}
+.drop .up{width:64px;height:64px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.drop .up svg{width:30px;height:30px}
+.drop .dt{font-size:17px;color:var(--ink);font-weight:500}
+.drop .ds{font-size:13px}
+.drop:hover .up{transform:translateY(-2px)}
 .drop.over{background:#F5F2EC}
 .row{display:flex;gap:10px;justify-content:flex-start;flex-wrap:wrap}
 .btn{border:0;border-radius:999px;padding:10px 22px;font-size:15px;font-weight:500;background:var(--ink);color:#fff}
@@ -419,6 +425,12 @@ $('addTop').addEventListener('click', () => openUpload(INNER));
 
 // ===== העלאה =====
 let picked = null, upKind = INNER, editing = null;
+// אזור ההעלאה הריק: חץ למעלה גדול וברור
+function dropEmpty(title) {
+  const d = $('drop'); d.innerHTML = '';
+  const up = el('span', 'up'); up.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M6.5 9.5 12 4l5.5 5.5"/><path d="M4 20h16"/></svg>';
+  d.append(up, el('span', 'dt', title), el('span', 'ds', 'לחצי כאן לבחירה מהמחשב או מהטלפון, או גררי לכאן'));
+}
 // אותו חלון משמש להוספה ולעריכה. בעריכה: אפשר לשנות כותרת וקישור, ולהחליף תמונה
 function openUpload(kind, item) {
   upKind = kind; editing = item || null;
@@ -433,7 +445,7 @@ function openUpload(kind, item) {
     const pv = el('img'); pv.src = editing.image; pv.alt = ''; d.append(pv);
     d.append(el('div', '', 'לחצי כדי להחליף תמונה'));
     d.style.flexDirection = 'column'; d.style.gap = '8px';
-  } else d.textContent = cover ? 'בחרי את הלוגו או גררי אותו לכאן' : (editing ? 'אפשר להוסיף תמונה לעמוד הזה' : 'בחרי תמונה או גררי אותה לכאן');
+  } else dropEmpty(cover ? 'העלאת הלוגו' : (editing ? 'הוספת תמונה לעמוד' : 'העלאת תמונה'));
   $('upSend').textContent = editing ? 'שמירה' : 'הוספה לספר';
   $('upDel').hidden = !editing;
   $('upSend').disabled = false; $('upModal').hidden = false;
