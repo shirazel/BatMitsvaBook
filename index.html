@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ספרי בת מצווה – ניהול</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@300..700&display=swap">
+<style>
+:root{--paper:#FCFBF8;--bg:#E9E6E1;--line:#D9D1C5;--ink:#4B4540;--soft:#8C847B}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Heebo',Arial,sans-serif;color:var(--ink);background:var(--bg);min-height:100vh;direction:rtl}
+.wrap{max-width:880px;margin:0 auto;padding:36px 18px}
+h1{margin:0 0 4px;font-size:28px;font-weight:300;letter-spacing:.12em}
+.sub{margin:0 0 22px;color:var(--soft)}
+.card{background:var(--paper);border-radius:10px;padding:22px;box-shadow:0 10px 30px -14px #3a332c33;margin-bottom:18px}
+.card h2{margin:0 0 12px;font-size:18px;font-weight:500}
+label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--soft);margin-bottom:12px}
+input[type=text],textarea,select{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+textarea{min-height:130px;resize:vertical}
+.btn{border:0;border-radius:999px;padding:10px 20px;font:inherit;font-size:15px;font-weight:500;background:var(--ink);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.btn.small{padding:6px 12px;font-size:13px}
+.btn.danger{background:transparent;color:#A3312A;box-shadow:0 0 0 1px #E9C3BE}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:10px 6px;border-bottom:1px solid #ECE6DD;text-align:right;font-size:15px}
+th{font-size:13px;color:var(--soft);font-weight:400}
+td a{color:var(--ink)}
+.grp{color:var(--soft);font-size:13px}
+.status{color:var(--soft);font-size:14px;min-height:1.2em}
+.notice{text-align:center;padding:40px}
+.signature{direction:rtl;text-align:center;font-size:12px;line-height:1.8;color:var(--soft);margin-top:30px}
+.signature .sig-links{display:block}
+.signature a{color:inherit;text-decoration:none;border-bottom:1px solid currentColor}
+.signature .sig-sep{margin:0 6px;opacity:.5}
+@media (max-width:560px){.hide-s{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <h1>ספרי בת מצווה</h1>
+  <p class="sub">כל בת מקבלת ספר אישי עם קישור משלה. אותו דף משמש לכל הסדנאות.</p>
+
+  <div class="card">
+    <h2>סדנה חדשה או הוספת בנות</h2>
+    <label>שם הסדנה<input type="text" id="group" maxlength="60" list="groupList" placeholder="למשל: בת המצווה של נועה, 4.12"></label>
+    <datalist id="groupList"></datalist>
+    <label>שמות הבנות, שם בכל שורה<textarea id="names" placeholder="נועה&#10;מאיה&#10;תמר"></textarea></label>
+    <div class="row"><button class="btn" id="create">יצירת ספרים</button><span class="status" id="status"></span></div>
+  </div>
+
+  <div class="card">
+    <div class="head">
+      <div class="row"><h2 style="margin:0">הספרים</h2>
+        <select id="filter" aria-label="בחירת סדנה"></select></div>
+      <div class="row"><button class="btn ghost small" id="copyAll">העתקת הקישורים של הסדנה</button><button class="btn ghost small" id="reload">⟳ רענון</button></div>
+    </div>
+    <table><thead><tr><th>שם</th><th class="hide-s">סדנה</th><th>עמודים</th><th></th></tr></thead><tbody id="list"></tbody></table>
+  </div>
+
+  <footer class="signature"><span class="sig-name">© שירה רוט זליקוביץ · הוראה יצירתית עם AI</span><span class="sig-links"><a href="https://wa.me/972523930628" target="_blank" rel="noopener">ווטסאפ</a><span class="sig-sep">·</span><a href="https://www.lomdot.org/" target="_blank" rel="noopener">האתר שלי</a><span class="sig-sep">·</span><a href="https://www.lomdot.org/" target="_blank" rel="noopener">להזמנת סדנאות בינה מלאכותית</a></span></footer>
+</div>
+<script>
+// ===== אותה כתובת פריסה כמו ב-book.html =====
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbydKDu2hZh1InCXj5eR-Jk7ddmg490k5r7EC4nrfAvpoQLnBTmdzRi0zeNKxsNaVIiPzg/exec';
+
+const K = new URLSearchParams(location.search).get('k') || '';
+const $ = id => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+const base = location.href.split('?')[0].replace(/[^/]*$/, '');
+const link = id => base + 'book.html?b=' + id;
+const NOGROUP = 'ללא שם סדנה';
+let books = [];
+let filter = localStorage.getItem('bm-filter') || '';
+
+function post(p) { return fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ k: K }, p)) }); }
+function status(t) { $('status').textContent = t; }
+const gname = b => b.group || NOGROUP;
+
+// הסדנאות מהחדשה לישנה
+function groups() {
+  const m = new Map();
+  books.forEach(b => { const g = gname(b); m.set(g, Math.max(m.get(g) || 0, b.created || Date.now())); });
+  return [...m.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+}
+
+async function load() {
+  if (!SCRIPT_URL) { status('עוד לא מחובר לגיליון (חסרה כתובת הפריסה)'); render(); return; }
+  try {
+    const d = await (await fetch(SCRIPT_URL + '?k=' + encodeURIComponent(K) + '&t=' + Date.now())).json();
+    if (!d.books) { $('app').innerHTML = '<div class="card notice"><h2>אין גישה</h2><p>הדף הזה נפתח רק מקישור הניהול.</p></div>'; return; }
+    books = d.books; render();
+  } catch (e) { status('אין חיבור לגיליון, נסי לרענן'); }
+}
+
+function shown() { return filter ? books.filter(b => gname(b) === filter) : books; }
+
+function render() {
+  const gs = groups();
+  if (filter && gs.indexOf(filter) < 0) filter = '';
+  const f = $('filter'); f.innerHTML = '';
+  const all = el('option', '', 'כל הסדנאות (' + books.length + ')'); all.value = ''; f.append(all);
+  gs.forEach(g => { const o = el('option', '', g + ' (' + books.filter(b => gname(b) === g).length + ')'); o.value = g; f.append(o); });
+  f.value = filter;
+  const dl = $('groupList'); dl.innerHTML = ''; gs.filter(g => g !== NOGROUP).forEach(g => { const o = el('option'); o.value = g; dl.append(o); });
+
+  const t = $('list'); t.innerHTML = '';
+  const list = shown();
+  if (!list.length) { const tr = el('tr'); const td = el('td', '', 'עוד אין ספרים'); td.colSpan = 4; tr.append(td); t.append(tr); return; }
+  list.forEach(b => {
+    const tr = el('tr');
+    const a = el('a', '', b.name); a.href = link(b.id); a.target = '_blank'; a.rel = 'noopener';
+    const td1 = el('td'); td1.append(a);
+    const td4 = el('td'); const r = el('div', 'row');
+    const cp = el('button', 'btn ghost small', 'העתקת קישור');
+    cp.onclick = async () => { await navigator.clipboard.writeText(link(b.id)); cp.textContent = 'הועתק ✓'; setTimeout(() => cp.textContent = 'העתקת קישור', 1500); };
+    const del = el('button', 'btn danger small', 'הסרה');
+    del.onclick = async () => {
+      if (!confirm('להסיר את הספר של ' + b.name + '? (הוא נשאר בגיליון ואפשר להחזיר אותו משם)')) return;
+      books = books.filter(x => x !== b); render(); await post({ action: 'removeBook', id: b.id });
+    };
+    r.append(cp, del); td4.append(r);
+    tr.append(td1, el('td', 'grp hide-s', b.group || ''), el('td', '', String(b.count || 0)), td4); t.append(tr);
+  });
+}
+
+$('filter').onchange = e => { filter = e.target.value; localStorage.setItem('bm-filter', filter); render(); };
+
+$('create').onclick = async () => {
+  if (!SCRIPT_URL) { status('קודם צריך לחבר את הגיליון'); return; }
+  const group = $('group').value.trim().slice(0, 60);
+  if (!group) { status('כתבי שם לסדנה, כדי שיהיה קל למצוא אותה אחר כך'); return; }
+  const names = $('names').value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 60);
+  if (!names.length) { status('כתבי לפחות שם אחד'); return; }
+  $('create').disabled = true; status('יוצרת ספרים…');
+  for (const n of names) { const id = rid(); await post({ action: 'createBook', id, name: n, group }); books.push({ id, name: n, group, count: 0, created: Date.now() }); }
+  filter = group; localStorage.setItem('bm-filter', filter); render();
+  $('names').value = ''; $('create').disabled = false; status('נוצרו ' + names.length + ' ספרים ✓');
+  setTimeout(load, 3000);
+};
+$('copyAll').onclick = async () => {
+  const list = shown();
+  if (!list.length) { status('אין קישורים להעתיק'); return; }
+  const head = filter ? filter + '\n' : '';
+  await navigator.clipboard.writeText(head + list.map(b => b.name + ': ' + link(b.id)).join('\n'));
+  status('הקישורים הועתקו ✓ אפשר להדביק בווטסאפ');
+};
+$('reload').onclick = load;
+load();
+</script>
+</body>
+</html>

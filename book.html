@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ספר בת המצווה שלי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@200..700&display=swap">
+<style>
+/* ספר ניטרלי: כריכה בהירה עם מקום ללוגו, ובפנים עמוד בהיר לכל תמונה.
+   התמונה תופסת כמה שהיא צריכה, ובשולי העמוד החיצוניים יש עיטור עדין מאוד */
+:root{
+  --paper:#FCFBF8; --cover:#EEEAE3; --line:#D9D1C5; --orn:#C8BBA8; --ink:#4B4540; --soft:#8C847B;
+  --font:'Heebo','Segoe UI',Arial,sans-serif;
+  --h:min(calc(100vh - 140px), calc((100vw - 190px) / 2 * 1.25), 780px);
+  --w:calc(var(--h) * .8);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;font-family:var(--font);color:var(--ink);direction:rtl;overflow-x:hidden;background:#E9E6E1}
+button{font-family:inherit;cursor:pointer}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1300px;margin:0 auto;padding:16px 24px 10px}
+.top h1{margin:0;font-size:14px;font-weight:400;letter-spacing:.3em;color:var(--soft)}
+.tools{display:flex;gap:12px;align-items:center}
+.status{font-size:13px;color:var(--soft);min-height:1.2em}
+.counter{font-size:13px;color:var(--soft);letter-spacing:.08em}
+.icon-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--soft);font-size:16px}
+.add-top{border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:999px;padding:8px 18px;font-size:14px;font-weight:500}
+
+.stage{display:flex;align-items:center;justify-content:center;gap:24px;padding:0 12px 28px}
+.nav{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--soft);font-size:20px;flex:none}
+.nav:disabled{opacity:.25;cursor:default}
+.book{position:relative;display:flex;perspective:2800px}
+.book .page{box-shadow:0 18px 40px -14px #3a332c40,0 1px 4px #3a332c1a}
+.book.spread::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:46px;transform:translateX(-50%);pointer-events:none;z-index:3;
+  background:linear-gradient(90deg,transparent,#0000000d 42%,#0000001f 50%,#0000000d 58%,transparent)}
+
+.page{position:relative;width:var(--w);height:var(--h);flex:none;overflow:hidden;background:var(--paper);color:var(--ink);--u:calc(var(--w) / 100)}
+
+/* עיטור עדין בשוליים החיצוניים */
+.orn{position:absolute;top:calc(var(--u)*14);bottom:calc(var(--u)*14);width:calc(var(--u)*5);pointer-events:none}
+.orn svg{width:100%;height:100%;display:block}
+.page.r .orn{right:calc(var(--u)*2.6)}
+.page.l .orn{left:calc(var(--u)*2.6);transform:scaleX(-1)}
+
+/* התמונה: בלי מסגרת ובלי מקום קבוע. תופסת כמה שהיא צריכה בתוך השוליים */
+.pic{position:absolute;top:calc(var(--u)*11);bottom:calc(var(--u)*17);right:calc(var(--u)*11);left:calc(var(--u)*11);display:flex;align-items:center;justify-content:center;container-type:size;border:0;padding:0;background:none;cursor:zoom-in}
+.fit{--r:1;width:min(100cqw,calc(100cqh * var(--r)));height:min(100cqh,calc(100cqw / var(--r)))}
+.fit img{width:100%;height:100%;object-fit:contain;display:block}
+.cap{position:absolute;bottom:calc(var(--u)*9.5);right:calc(var(--u)*11);left:calc(var(--u)*11);text-align:center;font-size:max(12px,calc(var(--u)*2.7));font-weight:300;letter-spacing:.04em;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pnum{position:absolute;bottom:calc(var(--u)*5);right:0;left:0;text-align:center;font-size:max(10px,calc(var(--u)*2));letter-spacing:.2em;color:var(--orn)}
+.page:has(.golink) .cap{bottom:calc(var(--u)*12.5)}
+.golink{position:absolute;bottom:calc(var(--u)*8.2);left:50%;transform:translateX(-50%);font-size:max(11px,calc(var(--u)*2.3));color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line);white-space:nowrap}
+.edit{position:absolute;top:calc(var(--u)*3.5);left:calc(var(--u)*3.5);width:calc(var(--u)*7);height:calc(var(--u)*7);min-width:28px;min-height:28px;border-radius:50%;border:1px solid var(--line);background:#fffc;color:var(--soft);font-size:max(13px,calc(var(--u)*3));z-index:4;opacity:.75}
+.edit:hover{opacity:1}
+/* עמוד של קישור בלבד */
+.linkcard{position:absolute;top:calc(var(--u)*11);bottom:calc(var(--u)*17);right:calc(var(--u)*11);left:calc(var(--u)*11);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*3);text-align:center;text-decoration:none;color:var(--ink)}
+.linkcard .ic{width:calc(var(--u)*18);height:calc(var(--u)*18);border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--soft)}
+.linkcard .ic svg{width:42%;height:42%}
+.linkcard .lt{font-size:calc(var(--u)*4.6);font-weight:300;line-height:1.3;max-width:100%;overflow-wrap:anywhere}
+.linkcard .lh{font-size:max(11px,calc(var(--u)*2.4));color:var(--soft);letter-spacing:.04em;direction:ltr}
+.linkcard .go{margin-top:calc(var(--u)*1);border:1px solid var(--ink);border-radius:999px;padding:calc(var(--u)*1.4) calc(var(--u)*4.5);font-size:max(12px,calc(var(--u)*2.6))}
+.linkcard:hover .go{background:var(--ink);color:#fff}
+.page.pending .pic::after{content:"שומרת…";position:absolute;top:8px;right:8px;background:var(--ink);color:#fff;font-size:12px;border-radius:999px;padding:2px 10px}
+
+/* עמוד ריק להוספה */
+.addpage{position:absolute;inset:calc(var(--u)*11);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*3);border:1px dashed var(--line);background:none;color:var(--soft);font:inherit}
+.addpage .plus{width:calc(var(--u)*13);height:calc(var(--u)*13);border-radius:50%;border:1px solid var(--line);font-size:calc(var(--u)*7);font-weight:200;line-height:calc(var(--u)*12.4);color:var(--soft)}
+.addpage .t{font-size:max(13px,calc(var(--u)*3));font-weight:300;letter-spacing:.06em}
+.addpage:hover{border-color:var(--soft)}
+
+/* כריכה */
+.page.cover,.page.end{background:var(--cover)}
+.cover .inset,.end .inset{position:absolute;inset:calc(var(--u)*4.5);border:1px solid #ffffffb3;pointer-events:none}
+.cover .logo{position:absolute;top:calc(var(--u)*18);right:calc(var(--u)*14);left:calc(var(--u)*14);height:calc(var(--u)*72);display:flex;align-items:center;justify-content:center;container-type:size;border:0;padding:0;background:none;cursor:pointer}
+.cover .ph{width:100%;height:100%;border:1px dashed #BDB3A6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*2.5);color:var(--soft)}
+.cover .ph .plus{width:calc(var(--u)*12);height:calc(var(--u)*12);border-radius:50%;border:1px solid #BDB3A6;font-size:calc(var(--u)*6.5);font-weight:200;line-height:calc(var(--u)*11.4)}
+.cover .ph .t{font-size:max(13px,calc(var(--u)*3));font-weight:300;letter-spacing:.06em}
+.cover .sub{position:absolute;bottom:calc(var(--u)*14);right:0;left:0;text-align:center;font-size:max(11px,calc(var(--u)*2.4));font-weight:400;letter-spacing:.42em;color:var(--soft);padding-left:.42em}
+
+/* כריכה אחורית */
+.page.end{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:calc(var(--u)*2)}
+.end .nm{font-size:calc(var(--u)*4.4);font-weight:300;letter-spacing:.3em;padding-left:.3em}
+.end .cnt{font-size:max(12px,calc(var(--u)*2.5));font-weight:300;color:var(--soft)}
+.signature{position:absolute;bottom:calc(var(--u)*8);right:0;left:0;direction:rtl;text-align:center;font-size:11px;line-height:1.8;color:var(--soft);opacity:.85}
+.signature .sig-links{display:block}
+.signature a{color:inherit;text-decoration:none;border-bottom:1px solid currentColor}
+.signature .sig-sep{margin:0 6px;opacity:.5}
+
+/* דפדוף */
+.flipper{position:absolute;top:0;width:var(--w);height:var(--h);transform-style:preserve-3d;z-index:5}
+.flipper.onleft{left:0;transform-origin:right center}
+.flipper.onright{right:0;transform-origin:left center}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.face.back{transform:rotateY(180deg)}
+.face .shade{position:absolute;inset:0;pointer-events:none;z-index:9;opacity:0}
+
+/* חלונות */
+.modal{position:fixed;inset:0;background:#3a332ca0;display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal[hidden]{display:none}
+.sheet{background:var(--paper);border-radius:8px;width:min(500px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 60px #00000033}
+.sheet h3{margin:0;font-size:20px;font-weight:400;letter-spacing:.08em}
+.sheet label{font-size:14px;color:var(--soft);display:flex;flex-direction:column;gap:6px}
+.sheet label[hidden]{display:none}
+.sheet input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.drop{border:1px dashed var(--line);border-radius:6px;min-height:190px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--soft);cursor:pointer;overflow:hidden;background:#fff;padding:10px}
+.drop img{max-width:100%;max-height:260px;object-fit:contain}
+.drop.over{background:#F5F2EC}
+.row{display:flex;gap:10px;justify-content:flex-start;flex-wrap:wrap}
+.btn{border:0;border-radius:999px;padding:10px 22px;font-size:15px;font-weight:500;background:var(--ink);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.btn.danger{background:transparent;color:#A3312A;box-shadow:0 0 0 1px #E9C3BE}
+.btn:disabled{opacity:.5;cursor:default}
+.err{color:#A3312A;font-size:14px;min-height:1em}
+.lb .sheet{width:min(900px,100%)}
+.lb img{width:100%;max-height:68vh;object-fit:contain;background:#fff}
+.notice{max-width:540px;margin:14vh auto;background:var(--paper);padding:40px;text-align:center;box-shadow:0 20px 50px #3a332c22}
+.notice h2{margin:0 0 10px;font-weight:300;letter-spacing:.12em}
+
+@media (max-width:820px){
+  :root{--w:min(calc(100vw - 24px), calc((100vh - 190px) * .8));--h:calc(var(--w) * 1.25)}
+  .nav{position:fixed;bottom:16px;z-index:8}
+  .nav.prev{right:16px}.nav.next{left:16px}
+  .stage{padding-bottom:84px}
+  .top{padding:12px 14px 8px}
+  .top h1{font-size:12px;letter-spacing:.16em}
+  .counter{display:none}
+  .top{flex-wrap:wrap}
+  .tools{flex-wrap:wrap;justify-content:flex-end}
+  .status{order:3;flex-basis:100%;text-align:left;font-size:12px}
+}
+.add-top{white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.flipper{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <h1 id="hTitle">ספר בת המצווה שלי</h1>
+    <div class="tools">
+      <span class="status" id="status" aria-live="polite"></span>
+      <span class="counter" id="counter"></span>
+      <button class="icon-btn" id="refresh" title="רענון" aria-label="רענון">⟳</button>
+      <button class="add-top" id="addTop">+ הוספת עמוד</button>
+    </div>
+  </div>
+  <div class="stage">
+    <button class="nav prev" id="prev" aria-label="עמוד קודם">→</button>
+    <div class="book" id="book"></div>
+    <button class="nav next" id="next" aria-label="עמוד הבא">←</button>
+  </div>
+</div>
+
+<div class="modal" id="upModal" hidden>
+  <form class="sheet" id="upForm">
+    <h3 id="upTitle">עמוד חדש בספר</h3>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="בחירת תמונה">בחרי תמונה או גררי אותה לכאן</div>
+    <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+    <label id="capWrap">כותרת קצרה (לא חובה)<input type="text" id="fTitle" maxlength="80" placeholder="למשל: ההזמנה שבחרתי"></label>
+    <label id="linkWrap">קישור (לא חובה)<input type="text" id="fLink" maxlength="500" inputmode="url" dir="ltr" placeholder="https://www.canva.com/..."></label>
+    <div id="upHint" style="font-size:13px;color:var(--soft)">אפשר תמונה, קישור, או את שניהם</div>
+    <input type="text" id="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+    <div class="err" id="upErr"></div>
+    <div class="row"><button class="btn" type="submit" id="upSend">הוספה לספר</button><button class="btn ghost" type="button" id="upCancel">ביטול</button><button class="btn danger" type="button" id="upDel" hidden style="margin-inline-start:auto">הסרה מהספר</button></div>
+  </form>
+</div>
+
+<div class="modal lb" id="lb" hidden>
+  <div class="sheet">
+    <img id="lbImg" alt="">
+    <div id="lbCap" style="color:var(--soft)"></div>
+    <div class="row"><button class="btn" id="lbEdit">עריכה</button><a class="btn ghost" id="lbLink" target="_blank" rel="noopener" style="text-decoration:none">פתיחת הקישור ↗</a><button class="btn ghost" id="lbClose">סגירה</button></div>
+  </div>
+</div>
+
+<script>
+// ===== חיבור לגיליון: מדביקים כאן את כתובת הפריסה (נגמרת ב-/exec). ריק = מצב הדגמה בדפדפן =====
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbydKDu2hZh1InCXj5eR-Jk7ddmg490k5r7EC4nrfAvpoQLnBTmdzRi0zeNKxsNaVIiPzg/exec';
+
+const DEMO = !SCRIPT_URL;
+const params = new URLSearchParams(location.search);
+const BOOK = (params.get('b') || (DEMO ? 'demo000000' : '')).toLowerCase();
+const VALID = /^[a-z0-9]{10}$/.test(BOOK);
+const COVER = 'כריכה', INNER = 'עמוד';      // הלוגו לכריכה, וכל תמונה אחרת בעמוד משלה
+let NAME = DEMO ? 'נועה' : '';
+let items = [];
+let viewIdx = 0, busy = false;
+const $ = id => document.getElementById(id);
+const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+const isWide = () => window.matchMedia('(min-width:821px)').matches;
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const byDate = (a, b) => (a.date || 0) - (b.date || 0);
+const coverItem = () => { const c = items.filter(x => x.page === COVER).sort(byDate); return c[c.length - 1] || null; };
+const inner = () => items.filter(x => x.page !== COVER).sort(byDate);
+
+// רצף העמודים: כריכה, עמוד לכל תמונה, עמוד ריק להוספה, כריכה אחורית
+function seq() {
+  const s = ['cover'].concat(inner(), ['add']);
+  if (isWide() && (s.length - 1) % 2 === 1) s.push('blank');
+  s.push('end');
+  return s;
+}
+// במחשב: כריכה לבד, זוגות עמודים, כריכה אחורית לבד. בטלפון: עמוד אחד בכל פעם
+function views() {
+  const n = seq().length;
+  if (!isWide()) return Array.from({ length: n }, (_, i) => [i]);
+  const v = [[0]];
+  for (let i = 1; i < n - 1; i += 2) v.push(i + 1 < n - 1 ? [i, i + 1] : [i]);
+  v.push([n - 1]);
+  return v;
+}
+const viewOf = pi => views().findIndex(v => v.indexOf(pi) > -1);
+
+// עיטור עדין: ענף דק לאורך השוליים החיצוניים
+const ORN = `<svg viewBox="0 0 20 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true" fill="none" stroke="var(--orn)" stroke-width=".7" stroke-linecap="round">
+  <path d="M10 2C8 60 12 100 10 150S8 240 10 298"/>
+  <path d="M10 40c-4-4-6-9-6-14 4 3 6 8 6 14zM10 40c4-4 6-9 6-14-4 3-6 8-6 14z"/>
+  <path d="M10 95c-4-4-6-9-6-14 4 3 6 8 6 14z"/><path d="M10 120c4-4 6-9 6-14-4 3-6 8-6 14z"/>
+  <circle cx="10" cy="150" r="1.6" fill="var(--orn)" stroke="none"/>
+  <path d="M10 180c-4 4-6 9-6 14 4-3 6-8 6-14z"/><path d="M10 205c4 4 6 9 6 14-4-3-6-8-6-14z"/>
+  <path d="M10 260c-4 4-6 9-6 14 4-3 6-8 6-14zM10 260c4 4 6 9 6 14-4-3-6-8-6-14z"/></svg>`;
+
+// ===== נתונים =====
+const DEMO_KEY = 'bm-book-demo2';
+function demoLoad() { try { return JSON.parse(localStorage.getItem(DEMO_KEY) || '[]'); } catch (e) { return []; } }
+function demoSave(list) { try { localStorage.setItem(DEMO_KEY, JSON.stringify(list.filter(x => !x.pending))); } catch (e) { setStatus('הדפדפן מלא, התמונה לא נשמרה בהדגמה'); } }
+
+async function load(quiet) {
+  if (DEMO) { items = demoLoad(); render(); return; }
+  if (!quiet) setStatus('טוענת…');
+  try {
+    const r = await fetch(SCRIPT_URL + '?b=' + encodeURIComponent(BOOK) + '&t=' + Date.now());
+    const data = await r.json();
+    if (!data.ok) throw new Error();
+    if (!data.exists) { showNotice('הספר לא נמצא', 'כדאי לבדוק שהקישור הועתק במלואו, או לבקש קישור חדש מהמנחה.'); return; }
+    NAME = data.name || '';
+    const pend = items.filter(x => x.pending && !(data.items || []).some(s => s.id === x.id));
+    items = (data.items || []).concat(pend);
+    setStatus('');
+    if (!busy) render();
+  } catch (e) { setStatus('אין חיבור כרגע. נסי לרענן'); render(); }
+}
+function post(payload) {
+  return fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ b: BOOK, website: $('website').value }, payload)) });
+}
+let statusT;
+function setStatus(t, ms) { $('status').textContent = t; clearTimeout(statusT); if (ms) statusT = setTimeout(() => $('status').textContent = '', ms); }
+
+// ===== עמודים =====
+function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } }
+function normLink(s) {
+  s = String(s || '').trim();
+  if (!s) return '';
+  if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+  try { const u = new URL(s); return /^https?:$/.test(u.protocol) && u.hostname.indexOf('.') > 0 ? u.href : null; } catch (e) { return null; }
+}
+function editBtn(x) {
+  const b = el('button', 'edit', '✎'); b.type = 'button'; b.title = 'עריכה'; b.setAttribute('aria-label', 'עריכה');
+  b.addEventListener('click', e => { e.stopPropagation(); openUpload(x.page === COVER ? COVER : INNER, x); });
+  return b;
+}
+function fitImg(x, alt) {
+  const fit = el('div', 'fit');
+  const im = el('img'); im.src = x.image; im.alt = alt;
+  const setR = () => { if (im.naturalWidth) fit.style.setProperty('--r', (im.naturalWidth / im.naturalHeight).toFixed(4)); };
+  im.addEventListener('load', setR); if (im.complete) setR();
+  fit.append(im);
+  return fit;
+}
+
+function renderPage(i, side) {
+  const p = seq()[i];
+  if (p === 'cover') {
+    const pg = el('section', 'page cover');
+    pg.append(el('div', 'inset'));
+    const lg = el('button', 'logo'); lg.type = 'button';
+    const c = coverItem();
+    if (c) { lg.append(fitImg(c, 'הלוגו של ' + NAME)); lg.addEventListener('click', () => openLightbox(c)); if (!c.pending) pg.append(editBtn(c)); }
+    else {
+      const ph = el('div', 'ph'); ph.append(el('span', 'plus', '+'), el('span', 't', 'כאן ייכנס הלוגו שלך'));
+      lg.append(ph); lg.addEventListener('click', () => openUpload(COVER));
+    }
+    pg.append(lg, el('div', 'sub', 'ספר בת מצווה'));
+    return pg;
+  }
+  if (p === 'end') {
+    const pg = el('section', 'page end');
+    pg.append(el('div', 'inset'), el('div', 'nm', NAME || ''));
+    const n = inner().length;
+    pg.append(el('div', 'cnt', n ? `${n} עמודים · מזל טוב` : 'מזל טוב'));
+    const sig = el('footer', 'signature');
+    sig.innerHTML = '<span class="sig-name">© שירה רוט זליקוביץ · הוראה יצירתית עם AI</span><span class="sig-links"><a href="https://wa.me/972523930628" target="_blank" rel="noopener">ווטסאפ</a><span class="sig-sep">·</span><a href="https://www.lomdot.org/" target="_blank" rel="noopener">האתר שלי</a><span class="sig-sep">·</span><a href="https://www.lomdot.org/" target="_blank" rel="noopener">להזמנת סדנאות בינה מלאכותית</a></span>';
+    pg.append(sig);
+    return pg;
+  }
+  const pg = el('section', 'page ' + side);
+  const o = el('div', 'orn'); o.innerHTML = ORN; pg.append(o);
+  if (p === 'blank') return pg;
+  if (p === 'add') {
+    const a = el('button', 'addpage'); a.type = 'button';
+    a.append(el('span', 'plus', '+'), el('span', 't', inner().length ? 'עמוד חדש' : 'כאן ייכנס העמוד הראשון'));
+    a.addEventListener('click', () => openUpload(INNER));
+    pg.append(a);
+    return pg;
+  }
+  if (p.pending) pg.classList.add('pending');
+  if (p.image) {
+    const pic = el('button', 'pic'); pic.type = 'button';
+    pic.append(fitImg(p, p.title || 'עמוד ' + i));
+    pic.addEventListener('click', () => openLightbox(p));
+    pg.append(pic);
+    if (p.title) pg.append(el('div', 'cap', p.title));
+    if (p.link) { const a = el('a', 'golink', 'לקישור ↗'); a.href = p.link; a.target = '_blank'; a.rel = 'noopener'; pg.append(a); }
+  } else if (p.link) {
+    // עמוד של קישור בלבד
+    const a = el('a', 'linkcard'); a.href = p.link; a.target = '_blank'; a.rel = 'noopener';
+    const ic = el('span', 'ic'); ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>';
+    a.append(ic, el('span', 'lt', p.title || hostOf(p.link)), el('span', 'lh', hostOf(p.link)), el('span', 'go', 'פתיחה ↗'));
+    pg.append(a);
+  }
+  if (!p.pending) pg.append(editBtn(p));
+  pg.append(el('div', 'pnum', String(i)));
+  return pg;
+}
+
+// בזוג עמודים: הראשון מימין והשני משמאל. העיטור תמיד בצד החיצוני
+function sideOf(pos, count) { return count === 2 ? (pos === 0 ? 'r' : 'l') : 'r'; }
+
+function fillBook(bk, idxs) {
+  bk.innerHTML = '';
+  bk.classList.toggle('spread', idxs.length === 2);
+  idxs.forEach((i, k) => bk.append(renderPage(i, sideOf(k, idxs.length))));
+}
+
+function render() {
+  if (!VALID) return;
+  const t = NAME ? 'הספר של ' + NAME : 'ספר בת המצווה שלי';
+  $('hTitle').textContent = t; document.title = t;
+  const vs = views();
+  if (viewIdx > vs.length - 1) viewIdx = vs.length - 1;
+  fillBook($('book'), vs[viewIdx]);
+  $('prev').disabled = viewIdx <= 0;
+  $('next').disabled = viewIdx >= vs.length - 1;
+  const n = inner().length;
+  $('counter').textContent = n ? n + (n === 1 ? ' עמוד' : ' עמודים') : '';
+}
+
+// ===== דפדוף =====
+function makeFace(i, back, side) {
+  const f = el('div', 'face' + (back ? ' back' : ''));
+  f.append(renderPage(i, side));
+  f.append(el('div', 'shade'));
+  return f;
+}
+function goTo(target) {
+  const vs = views();
+  if (busy || target < 0 || target > vs.length - 1 || target === viewIdx) return;
+  const cur = vs[viewIdx], nxt = vs[target];
+  const bk = $('book');
+  const forward = target > viewIdx;
+  if (reduced()) { viewIdx = target; render(); return; }
+
+  if (cur.length === 2 && nxt.length === 2 && Math.abs(target - viewIdx) === 1) {
+    busy = true;
+    // ב-RTL הילד הראשון מימין. קדימה: הדף השמאלי מתהפך ימינה. אחורה: הדף הימני מתהפך שמאלה
+    fillBook(bk, [forward ? cur[0] : nxt[0], forward ? nxt[1] : cur[1]]);
+    const fl = el('div', 'flipper ' + (forward ? 'onleft' : 'onright'));
+    const front = makeFace(forward ? cur[1] : cur[0], false, forward ? 'l' : 'r');
+    const back = makeFace(forward ? nxt[0] : nxt[1], true, forward ? 'r' : 'l');
+    fl.append(front, back); bk.append(fl);
+    const sign = forward ? 1 : -1;
+    const dur = 900, ease = 'cubic-bezier(.42,.05,.28,1)';
+    const anim = fl.animate([{ transform: 'rotateY(0deg)' }, { transform: `rotateY(${180 * sign}deg)` }], { duration: dur, easing: ease, fill: 'forwards' });
+    front.querySelector('.shade').animate([{ opacity: 0, background: 'linear-gradient(90deg,#0000,#0000)' }, { opacity: .5, background: `linear-gradient(${forward ? 270 : 90}deg,#00000040,#0000)` }], { duration: dur / 2, easing: 'ease-in', fill: 'forwards' });
+    back.querySelector('.shade').animate([{ opacity: .45, background: `linear-gradient(${forward ? 90 : 270}deg,#00000033,#0000)` }, { opacity: 0 }], { delay: dur / 2, duration: dur / 2, easing: 'ease-out', fill: 'forwards' });
+    anim.finished.then(() => { viewIdx = target; busy = false; render(); });
+    $('prev').disabled = $('next').disabled = true;
+    return;
+  }
+  // פתיחה וסגירה של הכריכה, קפיצה, או טלפון: סיבוב רך
+  busy = true;
+  viewIdx = target; render();
+  bk.querySelectorAll('.page').forEach(p => { p.style.transformOrigin = forward ? 'right center' : 'left center'; });
+  const a = bk.animate(
+    [{ transform: `perspective(2400px) rotateY(${forward ? -26 : 26}deg) scale(.97)`, opacity: .2 }, { transform: 'none', opacity: 1 }],
+    { duration: 600, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  a.finished.then(() => { busy = false; });
+}
+const go = d => goTo(viewIdx + d);
+$('prev').addEventListener('click', () => go(-1));
+$('next').addEventListener('click', () => go(1));
+document.addEventListener('keydown', e => {
+  if (!$('upModal').hidden || !$('lb').hidden) { if (e.key === 'Escape') { closeUpload(); closeLightbox(); } return; }
+  if (e.key === 'ArrowLeft') go(1); else if (e.key === 'ArrowRight') go(-1);
+});
+let lastWide = isWide();
+window.addEventListener('resize', () => {
+  if (isWide() === lastWide) return;
+  const firstPage = (views()[viewIdx] || [0])[0];
+  lastWide = isWide(); viewIdx = Math.max(0, viewOf(Math.min(firstPage, seq().length - 1))); render();
+});
+let tx = null;
+$('book').addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+$('book').addEventListener('touchend', e => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 60) go(dx > 0 ? 1 : -1); tx = null; });
+$('refresh').addEventListener('click', () => load());
+$('addTop').addEventListener('click', () => openUpload(INNER));
+
+// ===== העלאה =====
+let picked = null, upKind = INNER, editing = null;
+// אותו חלון משמש להוספה ולעריכה. בעריכה: אפשר לשנות כותרת וקישור, ולהחליף תמונה
+function openUpload(kind, item) {
+  upKind = kind; editing = item || null;
+  const cover = kind === COVER;
+  $('upTitle').textContent = editing ? (cover ? 'עריכת הלוגו' : 'עריכת העמוד') : (cover ? 'הלוגו לכריכה' : 'עמוד חדש בספר');
+  $('capWrap').hidden = cover; $('linkWrap').hidden = cover; $('upHint').hidden = cover || !!editing;
+  picked = null; $('upErr').textContent = '';
+  $('fTitle').value = editing ? (editing.title || '') : '';
+  $('fLink').value = editing ? (editing.link || '') : '';
+  const d = $('drop'); d.innerHTML = ''; d.style.flexDirection = ''; d.style.gap = '';
+  if (editing && editing.image) {
+    const pv = el('img'); pv.src = editing.image; pv.alt = ''; d.append(pv);
+    d.append(el('div', '', 'לחצי כדי להחליף תמונה'));
+    d.style.flexDirection = 'column'; d.style.gap = '8px';
+  } else d.textContent = cover ? 'בחרי את הלוגו או גררי אותו לכאן' : (editing ? 'אפשר להוסיף תמונה לעמוד הזה' : 'בחרי תמונה או גררי אותה לכאן');
+  $('upSend').textContent = editing ? 'שמירה' : 'הוספה לספר';
+  $('upDel').hidden = !editing;
+  $('upSend').disabled = false; $('upModal').hidden = false;
+}
+function closeUpload() { $('upModal').hidden = true; }
+$('upCancel').addEventListener('click', closeUpload);
+$('upModal').addEventListener('click', e => { if (e.target === $('upModal')) closeUpload(); });
+$('drop').addEventListener('click', () => $('file').click());
+$('drop').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
+$('drop').addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
+$('drop').addEventListener('dragleave', () => $('drop').classList.remove('over'));
+$('drop').addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); });
+$('file').addEventListener('change', e => { if (e.target.files[0]) pick(e.target.files[0]); e.target.value = ''; });
+
+// מקטינה את התמונה. PNG נשאר PNG כדי לשמור על רקע שקוף
+async function pick(file) {
+  $('upErr').textContent = '';
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { $('upErr').textContent = 'אפשר להעלות רק תמונה (PNG, JPG או WEBP)'; return; }
+  $('drop').textContent = 'מכינה את התמונה…';
+  try {
+    const url = URL.createObjectURL(file);
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const MAX = 1600;
+    let w = img.naturalWidth, h = img.naturalHeight;
+    const sc = Math.min(1, MAX / Math.max(w, h)); w = Math.round(w * sc); h = Math.round(h * sc);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    let out;
+    if (file.type === 'image/png') {
+      ctx.drawImage(img, 0, 0, w, h);
+      out = c.toDataURL('image/png');
+      if (out.length > 3200000) {
+        const c2 = document.createElement('canvas'); const s2 = 1100 / Math.max(w, h); c2.width = Math.round(w * s2); c2.height = Math.round(h * s2);
+        c2.getContext('2d').drawImage(c, 0, 0, c2.width, c2.height); out = c2.toDataURL('image/png');
+      }
+    }
+    if (!out || out.length > 3200000) {
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+      out = c.toDataURL('image/jpeg', 0.86);
+    }
+    URL.revokeObjectURL(url);
+    picked = out;
+    $('drop').innerHTML = ''; const pv = el('img'); pv.src = out; pv.alt = 'התמונה שנבחרה'; $('drop').append(pv);
+  } catch (e) { picked = null; $('drop').textContent = 'לא הצלחתי לפתוח את התמונה. נסי תמונה אחרת'; }
+}
+
+function afterSave(id) {
+  setTimeout(async () => { await load(true); const still = items.some(x => x.id === id && x.pending); setStatus(still ? 'עדיין שומרת… אם זה לוקח הרבה זמן, לחצי ⟳' : 'נשמר בספר ✓', 3000); }, 3500);
+}
+
+$('upForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const cover = upKind === COVER;
+  const title = cover ? '' : $('fTitle').value.trim().slice(0, 80);
+  const link = cover ? '' : normLink($('fLink').value);
+  if (link === null) { $('upErr').textContent = 'הקישור לא נראה תקין. כדאי להעתיק אותו שוב'; return; }
+
+  // עריכה של עמוד קיים
+  if (editing) {
+    const x = editing;
+    if (!picked && !x.image && !link) { $('upErr').textContent = 'צריך תמונה או קישור'; return; }
+    $('upSend').disabled = true; closeUpload();
+    x.title = title; x.link = link; if (picked) x.image = picked;
+    render();
+    if (DEMO) { demoSave(items); setStatus('נשמר (הדגמה)', 2500); return; }
+    if (picked) x.pending = true;
+    setStatus('שומרת…'); render();
+    try { await post({ action: 'editItem', item: x.id, title, link, imageBase64: picked || '' }); afterSave(x.id); }
+    catch (err) { setStatus('השמירה לא הצליחה. בדקי את האינטרנט ונסי שוב'); }
+    return;
+  }
+
+  if (!picked && !link) { $('upErr').textContent = cover ? 'קודם בוחרים את הלוגו' : 'צריך תמונה או קישור'; return; }
+  const entry = { id: rid(), page: upKind, title, link, image: picked || '', date: Date.now(), pending: !DEMO };
+  $('upSend').disabled = true;
+  items.push(entry);
+  closeUpload();
+  viewIdx = entry.page === COVER ? 0 : viewOf(seq().indexOf(entry)); render();
+  if (DEMO) { demoSave(items); setStatus('נוסף לספר (הדגמה)', 2500); return; }
+  setStatus('שומרת בספר…');
+  try {
+    await post({ page: entry.page, title: entry.title, link: entry.link, imageBase64: entry.image, item: entry.id });
+    afterSave(entry.id);
+  } catch (err) { setStatus('השמירה לא הצליחה. בדקי את האינטרנט ונסי שוב'); items = items.filter(x => x !== entry); render(); }
+});
+
+// ===== תצוגה מוגדלת והסרה =====
+let current = null;
+function openLightbox(x) {
+  current = x; $('lbImg').src = x.image; $('lbImg').alt = x.title || '';
+  $('lbCap').textContent = x.page === COVER ? 'הלוגו בכריכה' : (x.title || '');
+  $('lbLink').hidden = !x.link; if (x.link) $('lbLink').href = x.link;
+  $('lbEdit').disabled = !!x.pending; $('lb').hidden = false;
+}
+function closeLightbox() { $('lb').hidden = true; current = null; }
+$('lbClose').addEventListener('click', closeLightbox);
+$('lb').addEventListener('click', e => { if (e.target === $('lb')) closeLightbox(); });
+$('lbEdit').addEventListener('click', () => { const x = current; closeLightbox(); if (x) openUpload(x.page === COVER ? COVER : INNER, x); });
+$('upDel').addEventListener('click', async () => {
+  if (!editing || !confirm('להסיר את העמוד הזה מהספר?')) return;
+  const x = editing; closeUpload();
+  items = items.filter(i => i !== x); render();
+  if (DEMO) { demoSave(items); return; }
+  try { await post({ action: 'removeItem', item: x.id }); setStatus('הוסר מהספר', 2500); } catch (e) { setStatus('ההסרה לא הצליחה, נסי לרענן'); }
+});
+
+function showNotice(h, t) {
+  $('app').innerHTML = '';
+  const n = el('div', 'notice'); n.append(el('h2', '', h), el('p', '', t)); $('app').append(n);
+}
+
+if (!VALID) showNotice('חסר קישור אישי', 'כל בת מקבלת מהמנחה קישור לספר שלה. פתחי אותו מהקישור ששלחו לך.');
+else { render(); load(); if (DEMO) setStatus('מצב הדגמה: התמונות נשמרות רק בדפדפן הזה'); }
+</script>
+</body>
+</html>
