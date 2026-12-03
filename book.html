@@ -233,12 +233,15 @@ const inner = () => items.filter(x => x.page !== COVER).sort(byDate);
 const STAGES = [
   ['ההזמנה שלי', 'כאן תיכנס ההזמנה שבחרת', 1],
   ['הקישוטים שלי', 'כאן ייכנסו הקישוטים שלך', 3],
+  ['המדבקות שלי', 'כאן ייכנסו המדבקות (אפשר כמה תמונות)', 7, 3],
   ['המוקאפים שלי', 'כאן ייכנסו המוקאפים (אפשר כמה תמונות)', 4],
   ['האלבום שלי', 'כאן ייכנס הקישור לאלבום', 5],
   ['זו אני', 'כאן ייכנס דף ״זו אני״', 6]
 ];
 // השלב נשמר בתוך מזהה הפריט לפי מספר השלב במצגת: s1, s3…s6 = שלב, x… = עמוד נוסף
-const stageOf = x => { const m = /^s([1-6])/.exec(x.id || ''); return m ? STAGES.findIndex(s => s[2] === +m[1]) : -1; };
+const stageOf = x => { const m = /^s([1-9])/.exec(x.id || ''); return m ? STAGES.findIndex(s => s[2] === +m[1]) : -1; };
+// המספר שמוצג: המדבקות שייכות לשלב 3 במצגת אבל נשמרות בקוד 7
+const lbl = s => s[3] || s[2];
 const ALBUM = STAGES.findIndex(s => s[2] === 5);
 // ציור של אלבום פתוח עם סימן קישור
 const ALBUM_SVG = '<svg viewBox="0 0 120 84" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M60 14C48 8 28 7 10 10v62c18-3 38-2 50 4 12-6 32-7 50-4V10C92 7 72 8 60 14Z"/><path d="M60 14v62"/><rect x="19" y="20" width="31" height="22" rx="1.5"/><path d="m21 39 9-9 7 6 5-4 7 6"/><circle cx="42" cy="26" r="2.2"/><path d="M19 50h31M19 56h22"/><rect x="70" y="20" width="31" height="22" rx="1.5" opacity=".55"/><path d="M80 57.5a4 4 0 0 0 5.7 0l3.8-3.8a4 4 0 0 0-5.7-5.7l-1.1 1.1"/><path d="M85.6 51.9a4 4 0 0 0-5.7 0l-3.8 3.8a4 4 0 0 0 5.7 5.7l1.1-1.1"/></svg>';
@@ -366,7 +369,7 @@ function renderPage(i, side) {
     pg.append(a);
     return pg;
   }
-  if (p.stage >= 0 && (p.first || !p.item)) pg.append(el('div', 'stg', 'שלב ' + STAGES[p.stage][2] + ' · ' + STAGES[p.stage][0]));
+  if (p.stage >= 0 && (p.first || !p.item)) pg.append(el('div', 'stg', 'שלב ' + lbl(STAGES[p.stage]) + ' · ' + STAGES[p.stage][0]));
   if (!p.item) {
     // עמוד שלב שעוד ריק
     const a = el('button', 'addpage'); a.type = 'button';
@@ -523,7 +526,7 @@ function openUpload(kind, item, stage) {
   }
   upStage = stage;
   const sel = $('fStage'); sel.innerHTML = '';
-  STAGES.forEach((s, k) => { const o = el('option', '', 'שלב ' + s[2] + ' · ' + s[0]); o.value = k; sel.append(o); });
+  STAGES.forEach((s, k) => { const o = el('option', '', 'שלב ' + lbl(s) + ' · ' + s[0]); o.value = k; sel.append(o); });
   const oc = el('option', '', 'שלב 2 · הלוגו (לכריכה)'); oc.value = 'cover'; sel.insertBefore(oc, sel.children[1]);
   const o = el('option', '', 'עמוד נוסף'); o.value = -1; sel.append(o);
   sel.value = String(stage);
