@@ -65,6 +65,9 @@ button{font-family:inherit;cursor:pointer}
 .linkcard .lh{font-size:max(11px,calc(var(--u)*2.4));color:var(--soft);letter-spacing:.04em;direction:ltr}
 .linkcard .go{margin-top:calc(var(--u)*1);border:1px solid var(--ink);border-radius:999px;padding:calc(var(--u)*1.4) calc(var(--u)*4.5);font-size:max(12px,calc(var(--u)*2.6))}
 .linkcard:hover .go{background:var(--ink);color:#fff}
+.stg{position:absolute;top:calc(var(--u)*5);right:0;left:0;text-align:center;font-size:max(10px,calc(var(--u)*2.2));letter-spacing:.28em;color:var(--soft)}
+.inside-t{position:absolute;bottom:calc(var(--u)*12);right:0;left:0;text-align:center;font-size:max(11px,calc(var(--u)*2.6));font-weight:300;letter-spacing:.3em;color:var(--soft)}
+.sheet select{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
 .page.pending .pic::after{content:"שומרת…";position:absolute;top:8px;right:8px;background:var(--ink);color:#fff;font-size:12px;border-radius:999px;padding:2px 10px}
 
 /* עמוד ריק להוספה */
@@ -167,6 +170,7 @@ button{font-family:inherit;cursor:pointer}
     <h3 id="upTitle">עמוד חדש בספר</h3>
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="בחירת תמונה">בחרי תמונה או גררי אותה לכאן</div>
     <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+    <label id="stageWrap">לאיזה שלב?<select id="fStage"></select></label>
     <label id="capWrap">כותרת קצרה (לא חובה)<input type="text" id="fTitle" maxlength="80" placeholder="למשל: ההזמנה שבחרתי"></label>
     <label id="linkWrap">קישור (לא חובה)<input type="text" id="fLink" maxlength="500" inputmode="url" dir="ltr" placeholder="https://www.canva.com/..."></label>
     <div id="upHint" style="font-size:13px;color:var(--soft)">אפשר תמונה, קישור, או את שניהם</div>
@@ -206,9 +210,32 @@ const byDate = (a, b) => (a.date || 0) - (b.date || 0);
 const coverItem = () => { const c = items.filter(x => x.page === COVER).sort(byDate); return c[c.length - 1] || null; };
 const inner = () => items.filter(x => x.page !== COVER).sort(byDate);
 
-// רצף העמודים: כריכה, עמוד לכל תמונה, עמוד ריק להוספה, כריכה אחורית
+// השלבים לפי סדר המצגת. לכל שלב יש עמוד משלו בספר
+const STAGES = [
+  ['ההזמנה שלי', 'כאן תיכנס ההזמנה שבחרת'],
+  ['הלוגו שלי', 'כאן ייכנס הלוגו שלך'],
+  ['הקישוטים שלי', 'כאן ייכנסו הקישוטים שלך'],
+  ['המוקאפים שלי', 'כאן ייכנסו המוקאפים'],
+  ['האלבום שלי', 'כאן ייכנס האלבום שעיצבת'],
+  ['זו אני', 'כאן ייכנס דף ״זו אני״']
+];
+// השלב נשמר בתוך מזהה הפריט: s1… עד s6… = שלב, x… = עמוד נוסף
+const stageOf = x => { const m = /^s([1-6])/.exec(x.id || ''); return m ? +m[1] - 1 : -1; };
+const newId = st => (st >= 0 ? 's' + (st + 1) + rid().slice(2) : 'x' + rid().slice(1));
+
+// רצף העמודים: כריכה, (במחשב: פנים הכריכה, כדי שהעמוד הראשון ייפתח משמאל),
+// עמוד לכל שלב, עמודים נוספים, עמוד ריק להוספה, כריכה אחורית
 function seq() {
-  const s = ['cover'].concat(inner(), ['add']);
+  const s = ['cover'];
+  if (isWide()) s.push('inside');
+  const all = inner();
+  STAGES.forEach((st, k) => {
+    const its = all.filter(x => stageOf(x) === k);
+    if (its.length) its.forEach((x, j) => s.push({ item: x, stage: k, first: j === 0 }));
+    else s.push({ stage: k });
+  });
+  all.filter(x => stageOf(x) < 0).forEach(x => s.push({ item: x, stage: -1 }));
+  s.push('add');
   if (isWide() && (s.length - 1) % 2 === 1) s.push('blank');
   s.push('end');
   return s;
@@ -282,7 +309,7 @@ function fitImg(x, alt) {
 }
 
 function renderPage(i, side) {
-  const p = seq()[i];
+  let p = seq()[i];
   if (p === 'cover') {
     const pg = el('section', 'page cover');
     pg.append(el('div', 'inset'));
@@ -309,13 +336,25 @@ function renderPage(i, side) {
   const pg = el('section', 'page ' + side);
   const o = el('div', 'orn'); o.innerHTML = ORN; pg.append(o);
   if (p === 'blank') return pg;
+  if (p === 'inside') { if (NAME) pg.append(el('div', 'inside-t', 'הספר של ' + NAME)); return pg; }
+  const num = String(i - (isWide() ? 1 : 0));
   if (p === 'add') {
     const a = el('button', 'addpage'); a.type = 'button';
-    a.append(el('span', 'plus', '+'), el('span', 't', inner().length ? 'עמוד חדש' : 'כאן ייכנס העמוד הראשון'));
-    a.addEventListener('click', () => openUpload(INNER));
+    a.append(el('span', 'plus', '+'), el('span', 't', 'עמוד נוסף'));
+    a.addEventListener('click', () => openUpload(INNER, null, -1));
     pg.append(a);
     return pg;
   }
+  if (p.stage >= 0 && (p.first || !p.item)) pg.append(el('div', 'stg', 'שלב ' + (p.stage + 1) + ' · ' + STAGES[p.stage][0]));
+  if (!p.item) {
+    // עמוד שלב שעוד ריק
+    const a = el('button', 'addpage'); a.type = 'button';
+    a.append(el('span', 'plus', '+'), el('span', 't', STAGES[p.stage][1]));
+    a.addEventListener('click', () => openUpload(INNER, null, p.stage));
+    pg.append(a, el('div', 'pnum', num));
+    return pg;
+  }
+  const st = p.stage; p = p.item;
   if (p.pending) pg.classList.add('pending');
   if (p.image) {
     const pic = el('button', 'pic'); pic.type = 'button';
@@ -332,7 +371,8 @@ function renderPage(i, side) {
     pg.append(a);
   }
   if (!p.pending) pg.append(editBtn(p));
-  pg.append(el('div', 'pnum', String(i)));
+  pg.append(el('div', 'pnum', num));
+  void st;
   return pg;
 }
 
@@ -432,9 +472,18 @@ function dropEmpty(title) {
   d.append(up, el('span', 'dt', title), el('span', 'ds', 'לחצי כאן לבחירה מהמחשב או מהטלפון, או גררי לכאן'));
 }
 // אותו חלון משמש להוספה ולעריכה. בעריכה: אפשר לשנות כותרת וקישור, ולהחליף תמונה
-function openUpload(kind, item) {
+let upStage = -1;
+function openUpload(kind, item, stage) {
   upKind = kind; editing = item || null;
   const cover = kind === COVER;
+  // שלב: מה שנבחר, ואם לא – השלב הראשון שעוד ריק
+  if (stage == null) { const done = new Set(inner().map(stageOf)); stage = STAGES.findIndex((_, k) => !done.has(k)); }
+  upStage = stage;
+  const sel = $('fStage'); sel.innerHTML = '';
+  STAGES.forEach((s, k) => { const o = el('option', '', 'שלב ' + (k + 1) + ' · ' + s[0]); o.value = k; sel.append(o); });
+  const o = el('option', '', 'עמוד נוסף'); o.value = -1; sel.append(o);
+  sel.value = String(stage);
+  $('stageWrap').hidden = cover || !!editing;
   $('upTitle').textContent = editing ? (cover ? 'עריכת הלוגו' : 'עריכת העמוד') : (cover ? 'הלוגו לכריכה' : 'עמוד חדש בספר');
   $('capWrap').hidden = cover; $('linkWrap').hidden = cover; $('upHint').hidden = cover || !!editing;
   picked = null; $('upErr').textContent = '';
@@ -519,15 +568,21 @@ $('upForm').addEventListener('submit', async e => {
   }
 
   if (!picked && !link) { $('upErr').textContent = cover ? 'קודם בוחרים את הלוגו' : 'צריך תמונה או קישור'; return; }
-  const entry = { id: rid(), page: upKind, title, link, image: picked || '', date: Date.now(), pending: !DEMO };
+  const stg = cover ? -1 : +$('fStage').value;
+  const entry = { id: cover ? rid() : newId(stg), page: upKind, title, link, image: picked || '', date: Date.now(), pending: !DEMO };
+  // לוגו בשלב 2, כשעוד אין לוגו בכריכה: נכנס גם לכריכה
+  const alsoCover = !cover && stg === 1 && picked && !coverItem();
+  const coverEntry = alsoCover ? { id: rid(), page: COVER, title: '', link: '', image: picked, date: Date.now(), pending: !DEMO } : null;
+  if (coverEntry) items.push(coverEntry);
   $('upSend').disabled = true;
   items.push(entry);
   closeUpload();
-  viewIdx = entry.page === COVER ? 0 : viewOf(seq().indexOf(entry)); render();
+  viewIdx = entry.page === COVER ? 0 : viewOf(seq().findIndex(s => s && s.item === entry)); render();
   if (DEMO) { demoSave(items); setStatus('נוסף לספר (הדגמה)', 2500); return; }
   setStatus('שומרת בספר…');
   try {
     await post({ page: entry.page, title: entry.title, link: entry.link, imageBase64: entry.image, item: entry.id });
+    if (coverEntry) await post({ page: COVER, title: '', link: '', imageBase64: coverEntry.image, item: coverEntry.id });
     afterSave(entry.id);
   } catch (err) { setStatus('השמירה לא הצליחה. בדקי את האינטרנט ונסי שוב'); items = items.filter(x => x !== entry); render(); }
 });
