@@ -144,6 +144,16 @@ button{font-family:inherit;cursor:pointer}
 }
 .add-top{white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.flipper{display:none}}
+/* הדפסה ושמירה כ-PDF: כל עמוד בדף משלו, בלי כפתורים */
+#printArea{display:none}
+@page{size:200mm 250mm;margin:0}
+@media print{
+  body{background:#fff}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block}
+  #printArea .page{width:200mm;height:250mm;--u:2mm;box-shadow:none;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printArea .edit,#printArea .golink{display:none}
+}
 </style>
 </head>
 <body>
@@ -153,6 +163,7 @@ button{font-family:inherit;cursor:pointer}
     <div class="tools">
       <span class="status" id="status" aria-live="polite"></span>
       <span class="counter" id="counter"></span>
+      <button class="icon-btn" id="printBook" title="הורדה והדפסה של הספר" aria-label="הורדה והדפסה של הספר">⤓</button>
       <button class="icon-btn" id="copyMine" title="העתקת הקישור לספר שלי" aria-label="העתקת הקישור לספר שלי">🔗</button>
       <button class="icon-btn" id="refresh" title="רענון" aria-label="רענון">⟳</button>
       <button class="add-top" id="addTop">+ הוספת עמוד</button>
@@ -164,6 +175,8 @@ button{font-family:inherit;cursor:pointer}
     <button class="nav next" id="next" aria-label="עמוד הבא">←</button>
   </div>
 </div>
+
+<div id="printArea"></div>
 
 <div class="modal" id="upModal" hidden>
   <form class="sheet" id="upForm">
@@ -457,6 +470,20 @@ $('book').addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { 
 $('book').addEventListener('touchend', e => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 60) go(dx > 0 ? 1 : -1); tx = null; });
 $('refresh').addEventListener('click', () => load());
 // מעתיקה את הקישור האישי לספר, כדי להדביק אותו במצגת או לשמור אותו
+// הורדה והדפסה: בונה את כל העמודים עם תוכן, אחד אחרי השני, ופותחת חלון הדפסה (שם אפשר לשמור כ-PDF)
+$('printBook').addEventListener('click', async () => {
+  const area = $('printArea'); area.innerHTML = '';
+  const s = seq(); let k = 0;
+  s.forEach((p, i) => {
+    const keep = p === 'cover' || p === 'end' || (p && typeof p === 'object' && p.item);
+    if (!keep) return;
+    area.append(renderPage(i, k++ % 2 ? 'l' : 'r'));
+  });
+  setStatus('מכינה את הספר להדפסה…');
+  await Promise.all([...area.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+  setStatus('');
+  window.print();
+});
 $('copyMine').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(location.href.split('#')[0]); setStatus('הקישור לספר שלך הועתק ✓', 3000); }
   catch (e) { prompt('זה הקישור לספר שלך:', location.href.split('#')[0]); }
