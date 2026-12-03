@@ -552,6 +552,8 @@ function afterSave(id) {
 
 $('upForm').addEventListener('submit', async e => {
   e.preventDefault();
+  // בחרו "הלוגו" ברשימה: עובר לכריכה
+  if (!editing && upKind !== COVER && $('fStage').value === 'cover') upKind = COVER;
   const cover = upKind === COVER;
   const title = cover ? '' : $('fTitle').value.trim().slice(0, 80);
   const link = cover ? '' : normLink($('fLink').value);
@@ -573,11 +575,6 @@ $('upForm').addEventListener('submit', async e => {
   }
 
   if (!picked && !link) { $('upErr').textContent = cover ? 'קודם בוחרים את הלוגו' : 'צריך תמונה או קישור'; return; }
-  // בחרו "הלוגו" ברשימה: עובר לכריכה
-  if (!cover && !editing && $('fStage').value === 'cover') {
-    if (!picked) { $('upErr').textContent = 'קודם בוחרים את הלוגו'; return; }
-    upKind = COVER; return $('upForm').requestSubmit();
-  }
   const stg = cover ? -1 : +$('fStage').value;
   const entry = { id: cover ? rid() : newId(stg), page: upKind, title, link, image: picked || '', date: Date.now(), pending: !DEMO };
   $('upSend').disabled = true;
