@@ -66,6 +66,7 @@ body.cls{background:#EEEAE3}
     <label>שמות הבנות, שם בכל שורה<textarea id="names" placeholder="נועה&#10;מאיה&#10;תמר"></textarea></label>
     <div class="row"><button class="btn" id="create">יצירת ספרים</button><button class="btn ghost" id="openBoard">הלוח של הבנות ↗</button><span class="status" id="status"></span></div>
     <p style="margin:12px 0 0;font-size:13px;color:var(--soft)">הלוח של הבנות נמצא בכתובת <b dir="ltr">shirazel.github.io/BatMitsvaBook</b> ומציג תמיד את הסדנה האחרונה שיצרת.</p>
+    <p style="margin:6px 0 0;font-size:13px;color:var(--soft)">להוספת בנות לסדנה קיימת: בוחרים את הסדנה ברשימה למטה, השם שלה נכנס כאן לבד, כותבים את השמות החדשים ולוחצים "יצירת ספרים".</p>
   </div>
 
   <div class="card">
@@ -122,6 +123,7 @@ function render() {
   const all = el('option', '', 'כל הסדנאות (' + books.length + ')'); all.value = ''; f.append(all);
   gs.forEach(g => { const o = el('option', '', g + ' (' + books.filter(b => gname(b) === g).length + ')'); o.value = g; f.append(o); });
   f.value = filter;
+  if (filter && filter !== NOGROUP && !$('group').value.trim()) $('group').value = filter;
   const dl = $('groupList'); dl.innerHTML = ''; gs.filter(g => g !== NOGROUP).forEach(g => { const o = el('option'); o.value = g; dl.append(o); });
 
   const t = $('list'); t.innerHTML = '';
@@ -139,12 +141,20 @@ function render() {
       if (!confirm('להסיר את הספר של ' + b.name + '? (הוא נשאר בגיליון ואפשר להחזיר אותו משם)')) return;
       books = books.filter(x => x !== b); render(); await post({ action: 'removeBook', id: b.id });
     };
-    r.append(cp, del); td4.append(r);
+    const ren = el('button', 'btn ghost small', 'שינוי שם');
+    ren.onclick = async () => {
+      const nn = (prompt('השם החדש של ' + b.name + ':', b.name) || '').trim().slice(0, 60);
+      if (!nn || nn === b.name) return;
+      b.name = nn; render(); status('שומרת את השם…');
+      await post({ action: 'renameBook', id: b.id, name: nn });
+      status('השם עודכן ✓ גם בלוח של הבנות ובספר שלה');
+    };
+    r.append(cp, ren, del); td4.append(r);
     tr.append(td1, el('td', 'grp hide-s', b.group || ''), el('td', '', String(b.count || 0)), td4); t.append(tr);
   });
 }
 
-$('filter').onchange = e => { filter = e.target.value; localStorage.setItem('bm-filter', filter); render(); };
+$('filter').onchange = e => { filter = e.target.value; if (filter && filter !== NOGROUP) $('group').value = filter; localStorage.setItem('bm-filter', filter); render(); };
 
 $('create').onclick = async () => {
   if (!SCRIPT_URL) { status('קודם צריך לחבר את הגיליון'); return; }
@@ -191,6 +201,13 @@ async function showClass() {
       const s = location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/');
       data = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0))));
     } catch (e) {}
+    // אם זו הסדנה האחרונה, לוקחים את הרשימה העדכנית מהגיליון (כולל בנות שנוספו ושמות שתוקנו)
+    if (data && SCRIPT_URL) {
+      try {
+        const d = await (await fetch(SCRIPT_URL + '?current=1&t=' + Date.now())).json();
+        if (d.list && d.list.length && (d.group || '') === (data.g || '')) data = { g: d.group, b: d.list.map(x => [x.name, x.id]) };
+      } catch (e) {}
+    }
   } else if (SCRIPT_URL) {
     try {
       const d = await (await fetch(SCRIPT_URL + '?current=1&t=' + Date.now())).json();
