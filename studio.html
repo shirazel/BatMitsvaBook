@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>הסטודיו שלי · מיתוג בת מצווה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@200..700&display=swap">
+<style>
+/* אותה שפה כמו הספר: נייר בהיר, דיו חום-אפור, הרבה אוויר */
+:root{--paper:#FCFBF8;--cover:#EEEAE3;--line:#D9D1C5;--orn:#C8BBA8;--ink:#4B4540;--soft:#8C847B;--ok:#5C7A5A;--err:#A2493B;--font:'Heebo','Segoe UI',Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;font-family:var(--font);color:var(--ink);background:#E9E6E1;direction:rtl}
+button,input,textarea{font-family:inherit}
+button{cursor:pointer}
+a{color:inherit}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:1180px;margin:0 auto;padding:16px 24px 6px}
+.top h1{margin:0;font-size:22px;font-weight:300;letter-spacing:.04em}
+.top h1 b{font-weight:600}
+.meta{display:flex;gap:14px;align-items:center;font-size:14px;color:var(--soft)}
+.left:empty{display:none}
+.left{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 14px}
+.tobook{border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:999px;padding:7px 16px;text-decoration:none;font-weight:500}
+
+.tabs{display:flex;gap:6px;flex-wrap:wrap;max-width:1180px;margin:8px auto 0;padding:0 24px}
+.tab{border:1px solid var(--line);background:#fff;color:var(--soft);border-radius:999px;padding:8px 16px;font-size:15px;display:flex;align-items:center;gap:8px}
+.tab .n{font-size:12px;letter-spacing:.1em}
+.tab.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.tab.done::after{content:"✓";color:var(--ok);font-weight:700}
+.tab.on.done::after{color:#cfe3cc}
+
+.wrap{max-width:1180px;margin:14px auto 30px;padding:0 24px;display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:20px;align-items:start}
+.card{background:var(--paper);border-radius:4px;box-shadow:0 14px 34px -16px #3a332c40,0 1px 4px #3a332c1a;padding:24px 26px}
+.card h2{margin:0 0 4px;font-size:24px;font-weight:400}
+.card .lead{margin:0 0 18px;color:var(--soft);font-size:15px;line-height:1.55}
+label.f{display:block;font-size:14px;color:var(--soft);margin:0 0 12px}
+label.f input,label.f textarea{display:block;width:100%;margin-top:5px;font-size:17px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+label.f textarea{min-height:64px;resize:vertical}
+label.f input:focus,label.f textarea:focus{outline:2px solid var(--orn);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px}
+.chip{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:4px 12px;font-size:14px}
+.chip:hover{border-color:var(--soft)}
+
+.refs{display:flex;gap:10px;margin:4px 0 16px;flex-wrap:wrap}
+.ref{width:92px;text-align:center;font-size:12px;color:var(--soft)}
+.ref .box{width:92px;height:92px;border:1px dashed var(--line);border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:4px}
+.ref .box img{width:100%;height:100%;object-fit:contain}
+.ref.miss .box{border-color:var(--err);color:var(--err);font-size:12px;padding:6px}
+.ref button.box{cursor:pointer;color:var(--soft);font-size:26px;font-weight:200}
+
+.go{width:100%;border:0;background:var(--ink);color:#fff;border-radius:999px;padding:14px;font-size:18px;font-weight:500;margin-top:6px}
+.go:disabled{opacity:.45;cursor:default}
+.err{color:var(--err);font-size:14px;min-height:1.3em;margin-top:10px}
+.small{font-size:13px;color:var(--soft);line-height:1.5}
+
+.result{min-height:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.result .empty{color:var(--soft);font-weight:300;font-size:18px;max-width:340px;line-height:1.6}
+.result .shot{max-width:100%;max-height:62vh;display:block;background:#fff;box-shadow:0 2px 10px #3a332c1f}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:9px 18px;font-size:15px}
+.btn.main{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:500}
+.btn:disabled{opacity:.45;cursor:default}
+.fixbox{display:none;width:100%;max-width:520px;margin-top:14px;text-align:right}
+.fixbox.open{display:block}
+.fixrow{display:flex;gap:8px}
+.fixrow input{flex:1;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:6px}
+.saved{color:var(--ok);font-size:15px;margin-top:10px;min-height:1.3em}
+
+.wait{display:flex;flex-direction:column;align-items:center;gap:16px;color:var(--soft)}
+.spin{width:46px;height:46px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ink);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.hist{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.hist img{width:62px;height:62px;object-fit:cover;border:1px solid var(--line);border-radius:4px;cursor:pointer;background:#fff}
+.hist img.on{outline:2px solid var(--ink)}
+
+.notice{max-width:520px;margin:12vh auto;text-align:center;background:var(--paper);padding:34px;border-radius:4px}
+.notice h2{font-weight:400}
+
+.signature{direction:rtl;text-align:center;font-size:11px;line-height:1.8;color:var(--soft);opacity:.85;padding:10px 12px 22px}
+.signature .sig-links{display:block}
+.signature a{color:inherit;text-decoration:none;border-bottom:1px solid currentColor}
+.signature .sig-sep{margin:0 6px;opacity:.5}
+
+@media (max-width:820px){.wrap{grid-template-columns:1fr}.result{min-height:300px}}
+</style>
+</head>
+<body>
+<div id="app" hidden>
+  <div class="top">
+    <h1>הסטודיו של <b id="who"></b></h1>
+    <div class="meta">
+      <span class="left" id="left"></span>
+      <a class="tobook" id="tobook" href="#">הספר שלי ←</a>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+  <main class="wrap">
+    <section class="card" id="form"></section>
+    <section class="card result" id="result"></section>
+  </main>
+</div>
+<div id="note" hidden></div>
+<input type="text" id="website" tabindex="-1" autocomplete="off" style="position:fixed;top:0;right:0;width:1px;height:1px;opacity:0;pointer-events:none" aria-hidden="true">
+<input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+<footer class="signature"><span class="sig-name">© שירה רוט זליקוביץ · הוראה יצירתית עם AI</span><span class="sig-links"><a href="https://wa.me/972523930628" target="_blank" rel="noopener">ווטסאפ</a><span class="sig-sep">·</span><a href="https://www.lomdot.org/" target="_blank" rel="noopener">האתר שלי</a><span class="sig-sep">·</span><a href="https://www.lomdot.org/" target="_blank" rel="noopener">להזמנת סדנאות בינה מלאכותית</a></span></footer>
+
+<script>
+// אותה כתובת כמו בספר
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbydKDu2hZh1InCXj5eR-Jk7ddmg490k5r7EC4nrfAvpoQLnBTmdzRi0zeNKxsNaVIiPzg/exec';
+const BOOK = (new URLSearchParams(location.search).get('b') || '').toLowerCase();
+const COVER = 'כריכה', INNER = 'עמוד';
+const $ = id => document.getElementById(id);
+const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+
+// השלבים לפי המצגת. code = מספר השלב בספר (כך הספר יודע לאיזה עמוד זה שייך)
+const STEPS = [
+  { key: 'invite', n: 1, name: 'ההזמנה', code: 1, upload: true,
+    lead: 'מורידות את ההזמנה מקנבה (שיתוף ← הורדה ← PNG) ומעלות אותה לכאן. ממנה הסטודיו לוקח את הכתב, הצבעים והעיטורים לכל השאר.' },
+  { key: 'logo', n: 2, name: 'הלוגו', cover: true, needs: ['invite'],
+    lead: 'לוגו עם השם שלך, בכתב, בצבעים ובעיטורים של ההזמנה.',
+    fields: [['name', 'השם שלי', 'כמו שהוא ייכתב בלוגו'], ['line', 'השורה הקטנה (לא חובה)', 'בת מצווה / הגיעה למצוות / פסוק']],
+    chips: { line: ['בת מצווה', 'הגיעה למצוות', 'נכנסת למצוות'] },
+    fixes: ['תקן את הכיתוב, השם צריך להיות בדיוק: ', 'יותר דומה להזמנה: אותו כתב, אותם צבעים ואותם עיטורים', 'כתב קצת אחר, יותר מעוגל'] },
+  { key: 'deco', n: 3, name: 'קישוטים', code: 3, needs: ['logo', 'invite'],
+    lead: 'פינות, עיטורים, מסגרות ומפרידים בסגנון שלך. בקנבה חותכות כל קישוט בנפרד.',
+    fixes: ['יותר עדין ופחות צבעוני', 'יותר פרחים', 'בלי מסגרות, רק פינות ועיטורים'] },
+  { key: 'stickers', n: 3, name: 'מדבקות', code: 7, needs: ['logo'], photo: true, bonus: true,
+    lead: 'בונוס למי שסיימה את הקישוטים: מדבקות לשקיות הפתעה, למעטפות ולסטורי.',
+    fields: [['words', 'מילים וברכות למדבקות', 'אושר וברכה, מזל טוב, באהבה']],
+    chips: { words: ['מזל טוב', 'אושר וברכה', 'תזכו למצוות', 'באהבה', 'חיים בלב'] },
+    fixes: ['תקן את הכיתוב במדבקות', 'פחות מדבקות, גדולות יותר'] },
+  { key: 'mockup', n: 4, name: 'הדמיות', code: 4, needs: ['logo', 'invite'],
+    lead: 'איך המיתוג שלך ייראה באירוע עצמו. אפשר כמה מוצרים, כל אחד בנפרד.',
+    fields: [['product', 'המוצר', 'שלט כניסה, מפית, כוס, עוגה…']],
+    chips: { product: ['שלט כניסה', 'מפית', 'כוס', 'עוגה', 'שקית הפתעה', 'הזמנה על שולחן'] },
+    fixes: ['הלוגו גדול יותר', 'רקע של אולם אירועים', 'תקן את הכיתוב של הלוגו'] },
+  { key: 'poster', n: 6, name: 'הכירו אותי', code: 6, needs: ['logo'], photo: true,
+    lead: 'הדף הכי אישי: פוסטר שבנוי מהתשובות שלך. כמה מילים בכל שורה מספיק.',
+    fields: [['love', '3 דברים שאני אוהבת'], ['hobby', 'התחביב שלי'], ['food', 'האוכל האהוב עליי'], ['dream', 'מקום שאני חולמת לבקר בו'],
+      ['proud', 'משהו שאני גאה בו'], ['more', 'עוד משהו עליי (לא חובה)'], ['quote', 'משפט שמלווה אותי']],
+    fixes: ['תקן את הכיתוב, המילה הנכונה היא: ', 'פחות עמוס', 'צבעים יותר חזקים'] }
+];
+
+let NAME = '', items = [], left = null, open = true, firstLoad = true;
+let cur = 0, busy = false, photo = '', shots = {}, shown = {};
+const fieldVals = {};
+try { Object.assign(fieldVals, JSON.parse(localStorage.getItem('studio_' + BOOK) || '{}')); } catch (e) {}
+const saveFields = () => { try { localStorage.setItem('studio_' + BOOK, JSON.stringify(fieldVals)); } catch (e) {} };
+
+const byDate = (a, b) => (a.date || 0) - (b.date || 0);
+const last = arr => arr.sort(byDate)[arr.length - 1] || null;
+const logoItem = () => last(items.filter(x => x.page === COVER && x.image));
+const inviteItem = () => last(items.filter(x => x.page !== COVER && /^s1/.test(x.id || '') && x.image));
+const hasStep = s => s.cover ? !!logoItem() : items.some(x => x.page !== COVER && new RegExp('^s' + s.code).test(x.id || ''));
+const refItem = k => k === 'logo' ? logoItem() : inviteItem();
+
+function notice(h, p) { $('app').hidden = true; const n = $('note'); n.hidden = false; n.className = 'notice'; n.innerHTML = ''; n.append(el('h2', '', h), el('p', 'small', p)); }
+
+async function load() {
+  if (!/^[a-z0-9]{10}$/.test(BOOK)) { notice('חסר הקישור האישי', 'נכנסים לסטודיו מתוך הספר שלך, בכפתור ״הסטודיו״.'); return; }
+  try {
+    const r = await fetch(SCRIPT_URL + '?b=' + encodeURIComponent(BOOK) + '&t=' + Date.now());
+    const d = await r.json();
+    if (!d.ok) throw 0;
+    if (!d.exists) { notice('הספר לא נמצא', 'כדאי לבדוק שהקישור הועתק במלואו, או לבקש קישור חדש מהמנחה.'); return; }
+    NAME = d.name || ''; items = d.items || [];
+    if (d.left != null) left = d.left;
+    if (d.studio === false) open = false;
+    if (!fieldVals.name && NAME) fieldVals.name = NAME;
+    $('who').textContent = NAME; $('tobook').href = 'book.html?b=' + BOOK;
+    $('app').hidden = false;
+    // מתחילות מהשלב הראשון שעוד לא נעשה
+    const first = STEPS.findIndex(s => !s.bonus && !hasStep(s));
+    if (firstLoad) { cur = first < 0 ? 0 : first; firstLoad = false; }
+    if (!busy) render();
+  } catch (e) { notice('אין חיבור כרגע', 'כדאי לבדוק את האינטרנט ולרענן את הדף.'); }
+}
+
+function renderLeft() {
+  $('left').textContent = !open ? 'הסטודיו נסגר' : left == null ? '' : left > 0 ? 'נשארו לך ' + left + ' יצירות' : 'נגמרו היצירות';
+}
+
+function render() {
+  renderLeft();
+  const tabs = $('tabs'); tabs.innerHTML = '';
+  STEPS.forEach((s, k) => {
+    const b = el('button', 'tab' + (k === cur ? ' on' : '') + (hasStep(s) ? ' done' : ''));
+    b.append(el('span', 'n', s.bonus ? 'בונוס' : '0' + s.n), document.createTextNode(s.name));
+    b.onclick = () => { if (busy) return; cur = k; render(); };
+    tabs.append(b);
+  });
+  renderForm(); renderResult();
+}
+
+function refBox(k) {
+  const it = refItem(k), w = el('div', 'ref' + (it ? '' : ' miss')), box = el('div', 'box');
+  if (it) { const i = el('img'); i.src = it.image; i.alt = ''; box.append(i); }
+  else box.textContent = k === 'logo' ? 'עוד אין לוגו בספר' : 'עוד אין הזמנה בספר';
+  w.append(box, el('div', '', k === 'logo' ? 'הלוגו שלי' : 'ההזמנה שלי'));
+  return w;
+}
+
+function renderForm() {
+  const s = STEPS[cur], f = $('form'); f.innerHTML = '';
+  f.append(el('h2', '', s.name), el('p', 'lead', s.lead));
+
+  if (s.upload) {
+    const inv = inviteItem(), refs = el('div', 'refs');
+    const w = el('div', 'ref'), box = el('button', 'box');
+    box.type = 'button';
+    if (inv) { const i = el('img'); i.src = inv.image; i.alt = ''; box.append(i); } else box.textContent = '+';
+    box.onclick = () => $('file').click();
+    w.append(box, el('div', '', inv ? 'להחלפה לוחצות' : 'העלאת ההזמנה'));
+    refs.append(w); f.append(refs);
+    const b = el('button', 'go', inv ? 'החלפת ההזמנה' : 'בחירת קובץ ההזמנה'); b.type = 'button';
+    b.onclick = () => $('file').click();
+    f.append(b, el('div', 'err')); f.querySelector('.err').id = 'err';
+    $('file').dataset.for = 'invite';
+    return;
+  }
+
+  if (s.needs) {
+    f.append(el('div', 'small', 'מצורף אוטומטית:'));
+    const refs = el('div', 'refs');
+    s.needs.forEach(k => refs.append(refBox(k)));
+    if (s.photo) {
+      const w = el('div', 'ref'), box = el('button', 'box'); box.type = 'button';
+      if (photo) { const i = el('img'); i.src = photo; i.alt = ''; box.append(i); } else box.textContent = '+';
+      box.onclick = () => { $('file').dataset.for = 'photo'; $('file').click(); };
+      w.append(box, el('div', '', photo ? 'התמונה שלי ✕' : 'תמונה שלי (לא חובה)'));
+      if (photo) w.lastChild.style.cursor = 'pointer', w.lastChild.onclick = () => { photo = ''; renderForm(); };
+      refs.append(w);
+    }
+    f.append(refs);
+    if (s.photo) f.append(el('p', 'small', 'התמונה שלך משמשת רק ליצירה עכשיו ולא נשמרת בשום מקום.'));
+  }
+
+  (s.fields || []).forEach(([k, lab, ph]) => {
+    const l = el('label', 'f', lab);
+    const inp = el(k === 'more' || k === 'love' ? 'textarea' : 'input');
+    inp.value = fieldVals[k] || ''; if (ph) inp.placeholder = ph; inp.maxLength = 150;
+    inp.oninput = () => { fieldVals[k] = inp.value; saveFields(); };
+    l.append(inp); f.append(l);
+    const ch = s.chips && s.chips[k];
+    if (ch) {
+      const row = el('div', 'chips');
+      ch.forEach(c => { const b = el('button', 'chip', c); b.type = 'button';
+        b.onclick = () => { if (k === 'product' || k === 'line') inp.value = c; else inp.value = inp.value ? inp.value.replace(/[,\s]*$/, '') + ', ' + c : c; inp.oninput(); };
+        row.append(b); });
+      f.append(row);
+    }
+  });
+
+  const go = el('button', 'go', '✨ יוצרות'); go.type = 'button'; go.id = 'go';
+  const missing = (s.needs || []).filter(k => !refItem(k));
+  go.disabled = busy || !open || left === 0 || missing.length > 0;
+  go.onclick = () => generate();
+  f.append(go);
+  const err = el('div', 'err'); err.id = 'err';
+  if (missing.length) err.textContent = missing.includes('invite') ? 'קודם מעלות את ההזמנה בשלב 1' : 'קודם יוצרות לוגו ושומרות אותו בספר';
+  else if (!open) err.textContent = 'הסטודיו נסגר. הספר שלך נשאר פתוח תמיד.';
+  else if (left === 0) err.textContent = 'נגמרו היצירות. אפשר לבקש עוד מהמנחה.';
+  f.append(err);
+}
+
+function renderResult(waitMsg) {
+  const s = STEPS[cur], r = $('result'); r.innerHTML = '';
+  if (waitMsg) {
+    const w = el('div', 'wait'); w.append(el('div', 'spin'), el('div', '', waitMsg));
+    r.append(w); return;
+  }
+  const list = shots[s.key] || [];
+  if (s.upload || !list.length) {
+    const msg = s.upload ? (inviteItem() ? 'ההזמנה בספר ✓ אפשר לעבור לשלב הבא: הלוגו.' : 'כאן תופיע ההזמנה אחרי ההעלאה.')
+      : 'ממלאות, לוחצות ״יוצרות״, ותוך כחצי דקה התמונה מופיעה כאן.';
+    r.append(el('div', 'empty', msg));
+    if (s.upload && inviteItem()) { const b = el('button', 'btn main', 'לשלב הבא: הלוגו ←'); b.style.marginTop = '16px'; b.onclick = () => { cur = 1; render(); }; r.append(b); }
+    return;
+  }
+  const idx = shown[s.key] != null ? shown[s.key] : list.length - 1, x = list[idx];
+  const img = el('img', 'shot'); img.src = x.src; img.alt = s.name; r.append(img);
+
+  const acts = el('div', 'acts');
+  const save = el('button', 'btn main', x.saved ? '✓ בספר' : (s.cover ? 'שמירה ככריכת הספר' : 'שמירה לספר'));
+  save.disabled = !!x.saved || busy; save.onclick = () => saveShot(x);
+  const again = el('button', 'btn', '↻ עוד גרסה'); again.disabled = busy || left === 0 || !open; again.onclick = () => generate();
+  const fixB = el('button', 'btn', '✎ לתקן משהו'); fixB.disabled = busy || left === 0 || !open;
+  const dl = el('a', 'btn', '⤓ הורדה'); dl.href = x.src; dl.download = (NAME || 'סטודיו') + ' - ' + s.name + '.png'; dl.style.textDecoration = 'none';
+  acts.append(save, again, fixB, dl); r.append(acts);
+
+  const fb = el('div', 'fixbox'), row = el('div', 'fixrow'), inp = el('input'); inp.placeholder = 'מה לשנות? למשל: השם צריך להיות ״נועה״'; inp.maxLength = 180;
+  const send = el('button', 'btn main', 'תקני'); send.onclick = () => { if (inp.value.trim()) generate(inp.value.trim(), x.src); };
+  inp.onkeydown = e => { if (e.key === 'Enter') send.click(); };
+  row.append(inp, send); fb.append(row);
+  if (s.fixes) { const ch = el('div', 'chips'); ch.style.marginTop = '8px';
+    s.fixes.forEach(t => { const b = el('button', 'chip', t.replace(/: $/, '…')); b.type = 'button';
+      b.onclick = () => { inp.value = /: $/.test(t) ? t + (s.key === 'logo' ? (fieldVals.name || '') : '') : t; inp.focus(); }; ch.append(b); });
+    fb.append(ch); }
+  fixB.onclick = () => { fb.classList.toggle('open'); if (fb.classList.contains('open')) inp.focus(); };
+  r.append(fb, el('div', 'saved', x.saved ? 'נשמר בספר שלך' : ''));
+
+  if (list.length > 1) {
+    const h = el('div', 'hist');
+    list.forEach((y, k) => { const t = el('img', k === idx ? 'on' : ''); t.src = y.src; t.alt = 'גרסה ' + (k + 1); t.title = 'גרסה ' + (k + 1);
+      t.onclick = () => { shown[s.key] = k; renderResult(); }; h.append(t); });
+    r.append(h);
+  }
+}
+
+const ERR = {
+  no_key: 'הסטודיו עוד לא מחובר. המנחה צריכה להשלים את החיבור.', closed: 'הסטודיו נסגר. הספר שלך נשאר פתוח תמיד.',
+  quota: 'נגמרו היצירות. אפשר לבקש עוד מהמנחה.', day: 'הגענו לתקרה של היום. ננסה מחר.',
+  need_invite: 'קודם מעלות את ההזמנה בשלב 1.', need_logo: 'קודם שומרות לוגו בספר.',
+  need_name: 'חסר השם ללוגו.', need_product: 'חסר המוצר.', need_words: 'חסרות מילים למדבקות.',
+  busy: 'יש עומס רגעי. מחכות כמה שניות ומנסות שוב.', blocked: 'הבקשה לא אושרה. כדאי לנסח אחרת.',
+  no_image: 'לא יצאה תמונה הפעם. מנסות שוב.', engine: 'משהו השתבש ביצירה. מנסות שוב.', no_book: 'הספר לא נמצא.'
+};
+const WAIT = ['מערבבת צבעים…', 'מציירת…', 'מוסיפה עיטורים…', 'בודקת שכל אות במקום…', 'עוד רגע…'];
+
+async function generate(fix, prev) {
+  const s = STEPS[cur];
+  if (busy || s.upload) return;
+  const fields = {};
+  (s.fields || []).forEach(([k]) => { if (fieldVals[k]) fields[k] = fieldVals[k].trim(); });
+  if (s.key === 'logo') { if (!fields.name) { $('err').textContent = 'חסר השם ללוגו'; return; } }
+  if (s.key === 'poster') fields.name = (fieldVals.name || NAME || '').trim();
+  if (s.key === 'mockup' && !fields.product) { $('err').textContent = 'חסר המוצר'; return; }
+  if (s.key === 'stickers' && !fields.words) { $('err').textContent = 'חסרות מילים למדבקות'; return; }
+  busy = true; renderForm();
+  let w = 0; renderResult(WAIT[0]);
+  const tick = setInterval(() => { w = Math.min(w + 1, WAIT.length - 1); renderResult(WAIT[w]); }, 6000);
+  let d;
+  try {
+    const body = { action: 'generate', b: BOOK, step: s.key, fields, website: $('website').value };
+    if (s.photo && photo) body.photo = photo;
+    if (fix && prev) { body.fix = fix; body.prev = prev; }
+    const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+    d = await r.json();
+  } catch (e) { d = { ok: false, error: 'net' }; }
+  clearInterval(tick); busy = false;
+  if (d.left != null) left = d.left;
+  if (d.ok && d.image) {
+    (shots[s.key] = shots[s.key] || []).push({ src: d.image, saved: false });
+    shown[s.key] = shots[s.key].length - 1;
+    render();
+  } else {
+    if (d.error === 'closed') open = false;
+    render();
+    $('err').textContent = ERR[d.error] || 'אין חיבור כרגע. בודקות את האינטרנט ומנסות שוב.';
+  }
+}
+
+// שמירה לספר: הלוגו לכריכה, כל השאר לעמוד של השלב
+async function shrink(src) {
+  if (src.length < 3000000) return src;
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+  const c = document.createElement('canvas'), sc = Math.min(1, 1400 / Math.max(img.width, img.height));
+  c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.9);
+}
+async function post(payload) {
+  const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ b: BOOK, website: $('website').value }, payload)) });
+  let d = { ok: true }; try { d = await r.json(); } catch (e) {}
+  return d;
+}
+async function saveShot(x) {
+  const s = STEPS[cur];
+  if (x.saved) return;
+  x.saved = 'pending'; renderResult();
+  $('result').querySelector('.saved').textContent = 'שומרת בספר…';
+  try {
+    const img = await shrink(x.src);
+    const title = s.key === 'mockup' ? (fieldVals.product || '').slice(0, 80) : '';
+    const id = s.cover ? rid() : 's' + s.code + rid().slice(2);
+    const d = await post({ page: s.cover ? COVER : INNER, title, link: '', imageBase64: img, item: id });
+    if (!d.ok) throw 0;
+    x.saved = true;
+    await load();
+  } catch (e) {
+    x.saved = false; renderResult();
+    $('result').querySelector('.saved').textContent = 'השמירה לא הצליחה. מנסות שוב';
+  }
+}
+
+// קבצים: ההזמנה נשמרת בספר, התמונה האישית נשארת רק בדף
+async function prep(file, max, jpeg) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    let w = img.naturalWidth, h = img.naturalHeight; const sc = Math.min(1, max / Math.max(w, h)); w = Math.round(w * sc); h = Math.round(h * sc);
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+    let out = jpeg ? '' : c.toDataURL('image/png');
+    if (!out || out.length > 3000000) out = c.toDataURL('image/jpeg', 0.88);
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}
+$('file').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { $('err').textContent = 'אפשר להעלות רק תמונה (PNG, JPG או WEBP)'; return; }
+  if ($('file').dataset.for === 'photo') { photo = await prep(file, 1024, true); renderForm(); return; }
+  $('err').textContent = 'מעלה את ההזמנה לספר…';
+  try {
+    const img = await prep(file, 1600, false);
+    const old = inviteItem();
+    const d = old ? await post({ action: 'editItem', item: old.id, title: old.title || '', link: old.link || '', imageBase64: img })
+      : await post({ page: INNER, title: '', link: '', imageBase64: img, item: 's1' + rid().slice(2) });
+    if (!d.ok) throw 0;
+    await load();
+  } catch (err) { $('err').textContent = 'ההעלאה לא הצליחה. בודקות את האינטרנט ומנסות שוב'; }
+});
+
+load();
+</script>
+</body>
+</html>

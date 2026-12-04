@@ -27,6 +27,7 @@ button{font-family:inherit;cursor:pointer}
 .status{font-size:13px;color:var(--soft);min-height:1.2em}
 .counter{font-size:13px;color:var(--soft);letter-spacing:.08em}
 .icon-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--soft);font-size:16px}
+.studio-top{border:1px solid var(--ink);background:#fff;color:var(--ink);border-radius:999px;padding:8px 18px;font-size:14px;font-weight:500;text-decoration:none}
 .add-top{border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:999px;padding:8px 18px;font-size:14px;font-weight:500}
 
 .stage{display:flex;align-items:center;justify-content:center;gap:24px;padding:0 12px 28px}
@@ -181,6 +182,7 @@ button{font-family:inherit;cursor:pointer}
       <button class="dl-top" id="printBook" title="כל הספר כקובץ PDF או הדפסה">⎙ PDF</button>
       <button class="icon-btn" id="copyMine" title="העתקת הקישור לספר שלי" aria-label="העתקת הקישור לספר שלי">🔗</button>
       <button class="icon-btn" id="refresh" title="רענון" aria-label="רענון">⟳</button>
+      <a class="studio-top" id="studioTop" href="#">✨ הסטודיו</a>
       <button class="add-top" id="addTop">+ הוספת עמוד</button>
     </div>
   </div>
@@ -540,6 +542,8 @@ $('copyMine').addEventListener('click', async () => {
   catch (e) { prompt('זה הקישור לספר שלך:', location.href.split('#')[0]); }
 });
 $('addTop').addEventListener('click', () => openUpload(INNER));
+$('studioTop').href = 'studio.html?b=' + encodeURIComponent(BOOK);
+if (DEMO) $('studioTop').hidden = true;
 
 // ===== העלאה =====
 let picks = [], upKind = INNER, editing = null;
