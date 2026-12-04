@@ -73,6 +73,7 @@ body.cls{background:#EEEAE3}
   <div class="card">
     <div class="head">
       <div class="row"><h2 style="margin:0">הספרים</h2>
+        <input type="search" id="q" placeholder="🔍 חיפוש סדנה או שם" aria-label="חיפוש סדנה או שם" style="font:inherit;font-size:15px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);min-width:190px">
         <select id="filter" aria-label="בחירת סדנה"></select></div>
       <div class="row"><button class="btn small" id="copyClass">🔗 קישור אחד לכל הבנות</button><button class="btn ghost small" id="openClass">תצוגה</button><button class="btn ghost small" id="copyAll">רשימת קישורים</button><button class="btn ghost small" id="reload">⟳ רענון</button></div>
     </div>
@@ -115,21 +116,23 @@ async function load() {
   } catch (e) { status('אין חיבור לגיליון, נסי לרענן'); }
 }
 
-function shown() { return filter ? books.filter(b => gname(b) === filter) : books; }
+let q = '';
+const hit = b => !q || (b.name + ' ' + gname(b)).toLowerCase().includes(q);
+function shown() { return books.filter(b => (!filter || gname(b) === filter) && hit(b)); }
 
 function render() {
   const gs = groups();
   if (filter && gs.indexOf(filter) < 0) filter = '';
   const f = $('filter'); f.innerHTML = '';
   const all = el('option', '', 'כל הסדנאות (' + books.length + ')'); all.value = ''; f.append(all);
-  gs.forEach(g => { const o = el('option', '', g + ' (' + books.filter(b => gname(b) === g).length + ')'); o.value = g; f.append(o); });
+  gs.filter(g => !q || g.toLowerCase().includes(q) || g === filter || books.some(b => gname(b) === g && hit(b))).forEach(g => { const o = el('option', '', g + ' (' + books.filter(b => gname(b) === g).length + ')'); o.value = g; f.append(o); });
   f.value = filter;
   if (filter && filter !== NOGROUP && !$('group').value.trim()) $('group').value = filter;
   const dl = $('groupList'); dl.innerHTML = ''; gs.filter(g => g !== NOGROUP).forEach(g => { const o = el('option'); o.value = g; dl.append(o); });
 
   const t = $('list'); t.innerHTML = '';
   const list = shown();
-  if (!list.length) { const tr = el('tr'); const td = el('td', '', 'עוד אין ספרים'); td.colSpan = 4; tr.append(td); t.append(tr); return; }
+  if (!list.length) { const tr = el('tr'); const td = el('td', '', q ? 'לא נמצא, נסי מילה אחרת' : 'עוד אין ספרים'); td.colSpan = 4; tr.append(td); t.append(tr); return; }
   list.forEach(b => {
     const tr = el('tr');
     const a = el('a', '', b.name); a.href = link(b.id); a.target = '_blank'; a.rel = 'noopener';
@@ -155,6 +158,14 @@ function render() {
   });
 }
 
+$('q').oninput = e => {
+  q = e.target.value.trim().toLowerCase();
+  // אם החיפוש מתאים לסדנה אחת בדיוק, בוחרים אותה לבד
+  const gs = groups().filter(g => books.some(b => gname(b) === g && hit(b)));
+  if (q && gs.length === 1) { filter = gs[0]; if (filter !== NOGROUP) $('group').value = filter; }
+  else if (q && filter && gs.indexOf(filter) < 0) filter = '';
+  render();
+};
 $('filter').onchange = e => { filter = e.target.value; if (filter && filter !== NOGROUP) $('group').value = filter; localStorage.setItem('bm-filter', filter); render(); };
 
 $('create').onclick = async () => {
